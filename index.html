@@ -191,6 +191,51 @@
     .msg.err { color: var(--danger); }
     .msg.ok { color: var(--success); }
     code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; font-size: 12px; }
+
+    /* Zalo Contact Button */
+    .zalo-header-btn {
+      background: #0068ff;
+      color: #fff !important;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(255,255,255,0.45);
+      transition: transform .15s, opacity .15s;
+    }
+    .zalo-header-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .zalo-float {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 9999;
+      background: #0068ff;
+      color: #fff !important;
+      text-decoration: none;
+      padding: 11px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 20px rgba(0, 104, 255, 0.42);
+      transition: transform .18s, box-shadow .18s;
+    }
+    .zalo-float:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 10px 26px rgba(0, 104, 255, 0.52); }
+    .zalo-badge-icon {
+      background: #fff;
+      color: #0068ff;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      letter-spacing: -0.3px;
+    }
   </style>
 </head>
 <body>
@@ -199,6 +244,9 @@
   <div class="brand">
     <h1>🎓 Tự Động Đăng Ký Học Phần UED</h1>
     <span class="sec-tag">🔒 RSA-2048 Zero-Knowledge</span>
+    <a class="zalo-header-btn" href="https://zalo.me/0775515159" target="_blank" rel="noopener noreferrer">
+      <span class="zalo-badge-icon">Zalo</span> Hỗ trợ: 0775515159
+    </a>
   </div>
   <div id="userBar" class="user-bar hidden">
     <span class="badge">👤 <span id="lblUser">-</span></span>
@@ -223,7 +271,8 @@
     <div id="authMsg" class="msg"></div>
     <p style="font-size:12px;color:var(--muted);margin-top:12px;">
       * Đăng ký miễn phí, nạp tiền bằng QR (tự cộng tiền).<br/>
-      * Nhập sai mật khẩu cổng trường UED sẽ được <b>tự động hoàn tiền 100%</b>.
+      * Nhập sai mật khẩu cổng trường UED sẽ được <b>tự động hoàn tiền 100%</b>.<br/>
+      * Cần hỗ trợ nhanh? Liên hệ <a href="https://zalo.me/0775515159" target="_blank" rel="noopener noreferrer" style="color:#0068ff;font-weight:700;text-decoration:none;">Zalo: 0775515159</a>
     </p>
   </div>
 
@@ -332,6 +381,9 @@
             <p style="margin:4px 0;"><b>Số tiền:</b> <span id="qrAmt" style="color:var(--danger);font-weight:700"></span></p>
             <p style="margin:4px 0;"><b>Nội dung CK (bắt buộc):</b> <code id="qrCode" style="font-size:16px;background:#fef08a;padding:2px 6px;border-radius:4px;"></code> <button class="btn btn-ghost btn-sm" onclick="copyText('qrCode', this)">Sao chép</button></p>
             <p style="font-size:12px;color:var(--muted);margin-top:8px;">⏳ Tự động kiểm tra tiền vào mỗi 3 giây — không cần bấm gì thêm.</p>
+            <p style="font-size:12.5px;margin-top:6px;">
+              💬 Cần hỗ trợ duyệt nạp nhanh? Nhắn <a href="https://zalo.me/0775515159" target="_blank" rel="noopener noreferrer" style="color:#0068ff;font-weight:700;text-decoration:none;">Zalo Admin: 0775515159</a>
+            </p>
           </div>
         </div>
       </div>
@@ -838,5 +890,8 @@
 
   loadMe();
 </script>
+<a class="zalo-float" href="https://zalo.me/0775515159" target="_blank" rel="noopener noreferrer" title="Nhắn Zalo hỗ trợ: 0775515159">
+  <span class="zalo-badge-icon">Zalo</span> 0775515159
+</a>
 </body>
 </html>
