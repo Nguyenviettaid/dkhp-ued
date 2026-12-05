@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex,nofollow" />
+  <script src="config.js"></script>
+  <title>Quản trị — UED DKHP</title>
+  <style>
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #0f172a; }
+    header { background: #0f172a; color: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 18px; }
+    .wrap { max-width: 1100px; margin: 20px auto; padding: 0 14px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+    .login { max-width: 380px; margin: 60px auto; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; }
+    input { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .btn { border: none; border-radius: 8px; padding: 8px 12px; font-weight: 600; cursor: pointer; color: #fff; background: #2563eb; font-size: 13px; }
+    .btn-red { background: #dc2626; } .btn-green { background: #16a34a; } .btn-gray { background: #475569; } .btn-orange { background: #d97706; }
+    .btn-full { width: 100%; margin-top: 12px; padding: 12px; font-size: 15px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; }
+    .pill { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    .ok { background: #dcfce7; color: #166534; } .bad { background: #fee2e2; color: #991b1b; } .wait { background: #fef3c7; color: #92400e; }
+    .row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .msg { margin-top: 8px; font-size: 13px; font-weight: 600; }
+    .hidden { display: none !important; }
+    .scroll { overflow-x: auto; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🛡️ Quản trị máy chủ — Tài khoản khách hàng</h1>
+  <button id="btnOut" class="btn btn-gray hidden" onclick="logout()">Đăng xuất</button>
+</header>
+
+<div class="wrap">
+  <div id="loginBox" class="card login">
+    <h3 style="margin-top:0">Đăng nhập Admin</h3>
+    <label>Tài khoản admin</label><input id="u" type="text" autocomplete="username" />
+    <label>Mật khẩu</label><input id="p" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" />
+    <button class="btn btn-full" onclick="login()">Đăng nhập</button>
+    <div id="loginMsg" class="msg" style="color:#dc2626"></div>
+    <p style="font-size:12px;color:#64748b">Tạo admin trên máy chủ bằng: <code>python tao_admin.py</code></p>
+  </div>
+
+  <div id="main" class="hidden">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+        <h3 style="margin:0">👥 Khách hàng đã đăng ký (<span id="cnt">0</span>)</h3>
+        <input id="q" type="text" placeholder="Tìm tên đăng nhập..." style="max-width:240px" oninput="render()" />
+      </div>
+      <div id="msg" class="msg"></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>ID</th><th>Tên đăng nhập</th><th>Số dư</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
+          <tbody id="users"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">🧾 Đơn nạp tiền gần đây</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Mã GD</th><th>Tài khoản</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead>
+          <tbody id="topups"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin-top:0">⚙️ Cấu hình Ngân hàng VietQR & Giá dịch vụ</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+        <div>
+          <label>Mã ngân hàng (MB, VCB, TCB, ACB, BIDV...)</label>
+          <input id="cfgBank" type="text" placeholder="MB" />
+        </div>
+        <div>
+          <label>Số tài khoản nhận tiền</label>
+          <input id="cfgAcc" type="text" placeholder="0123456789" />
+        </div>
+        <div>
+          <label>Tên chủ TK (IN HOA KHÔNG DẤU)</label>
+          <input id="cfgName" type="text" placeholder="NGUYEN VAN A" />
+        </div>
+        <div>
+          <label>Giá mỗi mã học phần (VNĐ)</label>
+          <input id="cfgPrice" type="number" value="10000" />
+        </div>
+        <div>
+          <label>Webhook Secret (SePay / Casso)</label>
+          <input id="cfgSecret" type="text" placeholder="Để trống nếu duyệt tay" />
+        </div>
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;">
+        <input id="cfgRefund" type="checkbox" style="width:auto;" />
+        Tự động hoàn tiền cho các mã học phần không đăng ký được
+      </label>
+      <button class="btn btn-green" style="margin-top:12px;padding:10px 18px;" onclick="saveConfig()">💾 Lưu cấu hình Ngân hàng & Giá</button>
+      <div id="cfgMsg" class="msg"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const _urlApi = new URLSearchParams(location.search).get('api');
+  if (_urlApi) localStorage.setItem('dkhp_api_override', _urlApi.replace(/\/$/, ''));
+  const API_BASE = (localStorage.getItem('dkhp_api_override') || window.DKHP_API_BASE || '').replace(/\/$/, '');
+  const fmt = n => Number(n || 0).toLocaleString('vi-VN');
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  let USERS = [];
+
+  async function api(path, method, body) {
+    const headers = {'X-Requested-With': 'DKHP-Client'};
+    const tok = localStorage.getItem('dkhp_admin_token');
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    let res;
+    try {
+      res = await fetch(API_BASE + path, {method: method || 'GET', headers, body: body !== undefined ? JSON.stringify(body) : undefined});
+    } catch (e) {
+      return {ok: false, data: {detail: 'Không kết nối được máy chủ (máy chủ đang tắt?)'}};
+    }
+    let data = {};
+    try { data = await res.json(); } catch (e) {}
+    return {ok: res.ok, data};
+  }
+
+  async function login() {
+    const r = await api('/api/login', 'POST', {username: document.getElementById('u').value.trim(), password: document.getElementById('p').value});
+    const m = document.getElementById('loginMsg');
+    if (!r.ok) { m.textContent = r.data.detail || 'Lỗi đăng nhập'; return; }
+    if (!r.data.is_admin) { m.textContent = 'Tài khoản này không phải Admin.'; return; }
+    localStorage.setItem('dkhp_admin_token', r.data.token);
+    m.textContent = '';
+    load();
+  }
+
+  function logout() {
+    localStorage.removeItem('dkhp_admin_token');
+    location.reload();
+  }
+
+  function flash(text, good) {
+    const el = document.getElementById('msg');
+    el.style.color = good ? '#16a34a' : '#dc2626';
+    el.textContent = text;
+  }
+
+  async function load() {
+    const r = await api('/api/admin/overview');
+    if (!r.ok) {
+      document.getElementById('loginBox').classList.remove('hidden');
+      document.getElementById('main').classList.add('hidden');
+      document.getElementById('btnOut').classList.add('hidden');
+      return;
+    }
+    document.getElementById('loginBox').classList.add('hidden');
+    document.getElementById('main').classList.remove('hidden');
+    document.getElementById('btnOut').classList.remove('hidden');
+    USERS = r.data.users || [];
+    const cfg = r.data.config || {};
+    document.getElementById('cfgBank').value = cfg.bank_id || '';
+    document.getElementById('cfgAcc').value = cfg.account_no || '';
+    document.getElementById('cfgName').value = cfg.account_name || '';
+    document.getElementById('cfgPrice').value = cfg.price_per_course || 10000;
+    document.getElementById('cfgSecret').value = cfg.webhook_secret || '';
+    document.getElementById('cfgRefund').checked = !!cfg.refund_on_fail;
+    window._lastMasterCfg = {master_url: cfg.master_url || '', master_api_key: cfg.master_api_key || ''};
+    render();
+    document.getElementById('topups').innerHTML = (r.data.topups || []).map(t => `
+      <tr><td><b>${esc(t.code)}</b></td><td>${esc(t.username)}</td><td>${fmt(t.amount)}đ</td>
+      <td><span class="pill ${t.status === 'PAID' ? 'ok' : 'wait'}">${esc(t.status)}</span></td><td>${esc(t.created_at)}</td>
+      <td>${t.status === 'PENDING' ? `<button class="btn btn-green" onclick="approve('${esc(t.code)}')">Duyệt & cộng tiền</button>` : ''}</td></tr>`).join('');
+  }
+
+  function render() {
+    const q = document.getElementById('q').value.trim().toLowerCase();
+    const list = USERS.filter(u => !q || u.username.toLowerCase().includes(q));
+    document.getElementById('cnt').textContent = USERS.length;
+    document.getElementById('users').innerHTML = list.map(u => `
+      <tr>
+        <td>${u.id}</td>
+        <td><b>${esc(u.username)}</b> ${u.is_admin ? '<span class="pill ok">ADMIN</span>' : ''}</td>
+        <td>${fmt(u.balance)}đ</td>
+        <td>${u.banned ? '<span class="pill bad">Đã khóa</span>' : '<span class="pill ok">Hoạt động</span>'}</td>
+        <td>${esc(u.created_at)}</td>
+        <td>${u.is_admin ? '' : `<div class="row">
+          <button class="btn" onclick="adjust('${esc(u.username)}')">± Số dư</button>
+          <button class="btn btn-orange" onclick="resetPw(${u.id}, '${esc(u.username)}')">Đổi MK</button>
+          <button class="btn btn-gray" onclick="ban(${u.id}, ${u.banned ? 'false' : 'true'})">${u.banned ? 'Mở khóa' : 'Khóa'}</button>
+          <button class="btn btn-red" onclick="del(${u.id}, '${esc(u.username)}')">Xóa</button>
+        </div>`}</td>
+      </tr>`).join('');
+  }
+
+  async function adjust(username) {
+    const v = prompt(`Cộng/trừ số dư cho "${username}" (VNĐ, số âm để trừ):`, '50000');
+    if (v === null) return;
+    const amount = parseInt(v, 10);
+    if (isNaN(amount)) return flash('Số tiền không hợp lệ', false);
+    const r = await api('/api/admin/adjust-balance', 'POST', {username, amount});
+    flash(r.ok ? `✅ Số dư mới của ${username}: ${fmt(r.data.new_balance)}đ` : (r.data.detail || 'Lỗi'), r.ok);
+    load();
+  }
+  async function resetPw(id, username) {
+    const pw = prompt(`Mật khẩu mới cho "${username}" (tối thiểu 4 ký tự):`);
+    if (!pw) return;
+    const r = await api(`/api/admin/users/${id}/reset-password`, 'POST', {password: pw});
+    flash(r.ok ? `✅ Đã đổi mật khẩu cho ${username}` : (r.data.detail || 'Lỗi'), r.ok);
+  }
+  async function ban(id, banned) {
+    const r = await api(`/api/admin/users/${id}/ban`, 'POST', {banned});
+    flash(r.ok ? (banned ? '✅ Đã khóa tài khoản' : '✅ Đã mở khóa') : (r.data.detail || 'Lỗi'), r.ok);
+    load();
+  }
+  async function del(id, username) {
+    if (!confirm(`XÓA vĩnh viễn tài khoản "${username}" cùng lịch sử? Không thể hoàn tác.`)) return;
+    const r = await api(`/api/admin/users/${id}`, 'DELETE');
+    flash(r.ok ? `✅ Đã xóa ${username}` : (r.data.detail || 'Lỗi'), r.ok);
+    load();
+  }
+  async function approve(code) {
+    const r = await api(`/api/admin/topups/${code}/approve`, 'POST');
+    flash(r.ok ? '✅ Đã duyệt & cộng tiền' : (r.data.detail || 'Lỗi'), r.ok);
+    load();
+  }
+
+  async function saveConfig() {
+    const m = window._lastMasterCfg || {};
+    const r = await api('/api/admin/config', 'POST', {
+      bank_id: document.getElementById('cfgBank').value,
+      account_no: document.getElementById('cfgAcc').value,
+      account_name: document.getElementById('cfgName').value,
+      price_per_course: parseInt(document.getElementById('cfgPrice').value || '10000', 10),
+      webhook_secret: document.getElementById('cfgSecret').value,
+      refund_on_fail: document.getElementById('cfgRefund').checked,
+      master_url: m.master_url || '',
+      master_api_key: m.master_api_key || ''
+    });
+    const el = document.getElementById('cfgMsg');
+    el.style.color = r.ok ? '#16a34a' : '#dc2626';
+    el.textContent = r.ok ? '✅ Đã lưu cấu hình Ngân hàng & Giá!' : (r.data.detail || '❌ Lỗi lưu cấu hình');
+  }
+
+  if (localStorage.getItem('dkhp_admin_token')) load();
+</script>
+</body>
+</html>

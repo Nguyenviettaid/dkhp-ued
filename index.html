@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script src="config.js"></script>
+  <title>UED DKHP Auto — Đăng Ký Tín Chỉ Tự Động</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+      --warn: #d97706;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+
+    /* Header */
+    header {
+      background: linear-gradient(135deg, #1e40af, #2563eb);
+      color: #fff;
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      box-shadow: 0 4px 14px rgba(30,64,175,0.18);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    .sec-tag {
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.28);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .user-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      background: rgba(255,255,255,0.18);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .badge-money { background: #16a34a; color: #fff; }
+
+    /* Layout */
+    .container { max-width: 1180px; margin: 22px auto; padding: 0 16px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+      margin-bottom: 16px;
+    }
+    .auth-box { max-width: 430px; margin: 56px auto; }
+
+    /* Tabs */
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+      transition: all .15s;
+    }
+    .tab-btn:hover { background: #f8fafc; }
+    .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* Grid */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 18px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* Form */
+    label { display: block; font-size: 13px; font-weight: 600; margin: 10px 0 4px; color: #334155; }
+    input[type=text], input[type=password], input[type=number], select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 9px;
+      font-size: 14px;
+      outline: none;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37,99,235,0.12);
+    }
+    textarea { font-family: Consolas, monospace; min-height: 150px; resize: vertical; }
+    .row-inline { display: flex; align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .check-label { display: flex; align-items: center; gap: 8px; font-weight: 500; margin: 8px 0; cursor: pointer; font-size: 13.5px; }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 9px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-outline { background: transparent; border: 1px solid rgba(255,255,255,0.5); color: #fff; }
+    .btn-ghost { background: #e2e8f0; color: #0f172a; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+    .btn-full { width: 100%; margin-top: 12px; padding: 12px; font-size: 15px; }
+
+    /* Log & Live Result */
+    .log-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      padding: 14px;
+      border-radius: 10px;
+      height: 330px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .result-box {
+      margin-top: 12px;
+      background: #0b1220;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 12px;
+    }
+    .result-box h4 { margin: 0 0 8px; font-size: 13px; color: #86efac; }
+    .res-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      border-radius: 7px;
+      margin-bottom: 5px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .res-wait { background: rgba(250,204,21,0.1); color: #fde047; }
+    .res-ok   { background: rgba(34,197,94,0.16); color: #4ade80; }
+    .res-err  { background: rgba(239,68,68,0.15); color: #f87171; }
+
+    .cost-box {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      font-size: 13.5px;
+    }
+    .cost-box.lack { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+    /* QR */
+    .qr-wrap { text-align: center; padding: 14px; background: #f8fafc; border-radius: 10px; border: 1px dashed #94a3b8; }
+    .qr-wrap img { max-width: 260px; border-radius: 8px; border: 1px solid var(--border); background: #fff; }
+
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 700; color: #334155; }
+    .pill { padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+    .pill-paid { background: #dcfce7; color: #166534; }
+    .pill-pending { background: #fef3c7; color: #92400e; }
+    .pill-err { background: #fee2e2; color: #991b1b; }
+    .msg { margin-top: 10px; font-size: 13px; font-weight: 600; }
+    .msg.err { color: var(--danger); }
+    .msg.ok { color: var(--success); }
+    code { background: #f1f5f9; padding: 2px 5px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>🎓 Tự Động Đăng Ký Học Phần UED</h1>
+    <span class="sec-tag">🔒 RSA-2048 Zero-Knowledge</span>
+  </div>
+  <div id="userBar" class="user-bar hidden">
+    <span class="badge">👤 <span id="lblUser">-</span></span>
+    <span class="badge badge-money">💰 Số dư: <span id="lblBalance">0</span>đ</span>
+    <button class="btn btn-outline btn-sm" onclick="switchTab('topup')">+ Nạp tiền QR</button>
+    <button class="btn btn-outline btn-sm" onclick="logout()">Đăng xuất</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- AUTH VIEW -->
+  <div id="authView" class="card auth-box">
+    <div class="tabs">
+      <button id="btnAuthLogin" class="tab-btn active" onclick="setAuthMode('login')">Đăng nhập</button>
+      <button id="btnAuthReg" class="tab-btn" onclick="setAuthMode('register')">Đăng ký tài khoản</button>
+    </div>
+    <label>Tên đăng nhập</label>
+    <input id="authUser" type="text" placeholder="Ví dụ: baolinh123" />
+    <label>Mật khẩu</label>
+    <input id="authPass" type="password" placeholder="Tối thiểu 4 ký tự" />
+    <button id="btnAuthSubmit" class="btn btn-primary btn-full" onclick="submitAuth()">Đăng nhập</button>
+    <div id="authMsg" class="msg"></div>
+    <p style="font-size:12px;color:var(--muted);margin-top:12px;">
+      * Đăng ký miễn phí, nạp tiền bằng QR (tự cộng tiền).<br/>
+      * Nhập sai mật khẩu cổng trường UED sẽ được <b>tự động hoàn tiền 100%</b>.
+    </p>
+  </div>
+
+  <!-- MAIN APP VIEW -->
+  <div id="appView" class="hidden">
+    <div class="tabs">
+      <button id="tabRunBtn" class="tab-btn active" onclick="switchTab('run')">🚀 Đăng ký học phần</button>
+      <button id="tabTopupBtn" class="tab-btn" onclick="switchTab('topup')">💳 Nạp tiền QR (10k/mã)</button>
+      <button id="tabHistoryBtn" class="tab-btn" onclick="switchTab('history')">📜 Lịch sử chạy</button>
+      <button id="tabAdminBtn" class="tab-btn hidden" onclick="switchTab('admin')">⚙️ Quản trị</button>
+    </div>
+
+    <!-- TAB RUN -->
+    <div id="tabRun" class="grid-2">
+      <div class="card">
+        <h3 style="margin-top:0">Thông tin đăng ký UED</h3>
+        <label>Tài khoản cổng trường (Mã SV)</label>
+        <input id="svUser" type="text" placeholder="Ví dụ: 3200325022" />
+        <label>Mật khẩu cổng trường <span style="font-weight:400;color:#16a34a">🔒 Mã hóa RSA-2048 trên trình duyệt, không lưu CSDL</span></label>
+        <input id="svPass" type="password" placeholder="Nhập mật khẩu qlht.ued.udn.vn" />
+
+        <label>Danh sách học phần (<code>MÃ_HP  LỚP_CHÍNH  LỚP_PHỤ...</code>)</label>
+        <textarea id="coursesText" oninput="updateCost()">32031125 25-0101 25-0102
+32021370</textarea>
+        <div style="font-size:12px;color:var(--muted);margin-top:4px;">
+          💡 Nếu lớp chính đã đủ slot hoặc không có nút ĐK, tool tự động chuyển sang lớp phụ kế tiếp.
+        </div>
+
+        <div class="row-inline">
+          <div style="flex:1;min-width:140px;">
+            <label style="margin-top:0">Tổng luồng Chrome (1–30)</label>
+            <input id="maxThreads" type="number" min="1" max="30" value="12" />
+          </div>
+          <div style="flex:1;min-width:170px;">
+            <label style="margin-top:0">Số luồng / 1 mã HP</label>
+            <select id="threadsPerCourse">
+              <option value="1">1 luồng / mã HP</option>
+              <option value="2" selected>2 luồng / mã HP</option>
+              <option value="3">3 luồng / mã HP</option>
+              <option value="4">4 luồng / mã HP (tối đa)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="costBox" class="cost-box"></div>
+
+        <button id="btnRun" class="btn btn-primary btn-full" onclick="startJob()">▶ BẮT ĐẦU ĐĂNG KÝ</button>
+        <button id="btnStop" class="btn btn-danger btn-full hidden" onclick="stopJob()">⏹ DỪNG LẠI</button>
+        <div id="runMsg" class="msg"></div>
+      </div>
+
+      <div class="card">
+        <div id="svInfoBox" class="cost-box" style="margin-top:0;margin-bottom:12px;background:#f8fafc;border-color:#cbd5e1;">
+          <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleSvDetails()">
+            <span>👤 <b>Thông tin sinh viên:</b> <span id="svInfoName" style="color:#1d4ed8;text-decoration:underline;">Chưa đăng nhập cổng trường</span></span>
+            <span style="font-size:12px;color:var(--muted);" id="svInfoToggleHint">▼ Bấm tên xem Lớp & Ngành</span>
+          </div>
+          <div id="svInfoDetails" class="hidden" style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:13px;line-height:1.6;">
+            <div>• <b>Mã SV (TK):</b> <span id="svInfoId">-</span></div>
+            <div>• <b>Lớp đang học:</b> <span id="svInfoClass">-</span></div>
+            <div>• <b>Ngành học:</b> <span id="svInfoMajor">-</span></div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 style="margin:0">Nhật ký chạy trực tiếp</h3>
+          <span id="jobStatusBadge" class="pill pill-pending hidden">Đang chạy</span>
+        </div>
+        <div id="logBox" class="log-box">Chưa có phiên chạy nào.</div>
+
+        <div class="result-box">
+          <h4>🔔 Kết quả từng mã học phần (thành công báo liền)</h4>
+          <div id="liveResultsList">
+            <div style="color:#94a3b8;font-size:12.5px;">Chưa có học phần nào đang chạy.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB TOPUP -->
+    <div id="tabTopup" class="grid-2 hidden">
+      <div class="card">
+        <h3 style="margin-top:0">Nạp tiền qua mã QR tự động</h3>
+        <p style="font-size:13px;color:var(--muted)">
+          Phí dịch vụ: <b id="lblPriceInfo">10,000đ</b> / 1 mã học phần. Bạn cần nạp đủ số dư trước khi chạy.
+        </p>
+        <div class="row-inline">
+          <button class="btn btn-ghost btn-sm" onclick="setAmount(10000)">10.000đ (1 mã)</button>
+          <button class="btn btn-ghost btn-sm" onclick="setAmount(30000)">30.000đ (3 mã)</button>
+          <button class="btn btn-ghost btn-sm" onclick="setAmount(50000)">50.000đ (5 mã)</button>
+          <button class="btn btn-ghost btn-sm" onclick="setAmount(100000)">100.000đ (10 mã)</button>
+        </div>
+        <label>Số tiền muốn nạp (VNĐ)</label>
+        <input id="topupAmount" type="number" min="10000" step="10000" value="30000" />
+        <button class="btn btn-success btn-full" onclick="createTopup()">💳 TẠO MÃ QR THANH TOÁN</button>
+        <div id="topupMsg" class="msg"></div>
+
+        <div id="qrWrap" class="qr-wrap hidden" style="margin-top:16px;">
+<div id="paidBanner" class="hidden" style="background:#dcfce7;border:1px solid #86efac;color:#166534;padding:14px;border-radius:10px;font-weight:700;font-size:16px;margin-bottom:10px;">🎉 Đã nhận tiền! Số dư đã được cộng — quay lại tab "Đăng ký học phần" để chạy.</div>
+          <div id="qrPending">
+            <div style="font-weight:700;margin-bottom:6px;">📱 Mở app ngân hàng → Quét mã QR → Bấm chuyển (đã điền sẵn số tiền & nội dung)</div>
+            <img id="qrImg" src="" alt="VietQR" style="max-width:300px;width:100%;" />
+            <p style="margin:8px 0 4px;"><b>Ngân hàng:</b> <span id="qrBank"></span></p>
+            <p style="margin:4px 0;"><b>STK:</b> <span id="qrAcc"></span> <button class="btn btn-ghost btn-sm" onclick="copyText('qrAcc', this)">Sao chép</button></p>
+            <p style="margin:4px 0;"><b>Chủ TK:</b> <span id="qrName"></span></p>
+            <p style="margin:4px 0;"><b>Số tiền:</b> <span id="qrAmt" style="color:var(--danger);font-weight:700"></span></p>
+            <p style="margin:4px 0;"><b>Nội dung CK (bắt buộc):</b> <code id="qrCode" style="font-size:16px;background:#fef08a;padding:2px 6px;border-radius:4px;"></code> <button class="btn btn-ghost btn-sm" onclick="copyText('qrCode', this)">Sao chép</button></p>
+            <p style="font-size:12px;color:var(--muted);margin-top:8px;">⏳ Tự động kiểm tra tiền vào mỗi 3 giây — không cần bấm gì thêm.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Lịch sử nạp tiền của bạn</h3>
+        <table>
+          <thead><tr><th>Mã GD</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+          <tbody id="topupTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB HISTORY -->
+    <div id="tabHistory" class="card hidden">
+      <h3 style="margin-top:0">Lịch sử đăng ký học phần</h3>
+      <table>
+        <thead><tr><th>Mã phiên</th><th>Số mã</th><th>Chi phí</th><th>Hoàn tiền</th><th>Kết quả</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+        <tbody id="historyTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- TAB ADMIN -->
+    <div id="tabAdmin" class="hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0">⚙️ Cấu hình VietQR, Giá & Máy chủ</h3>
+          <label>Mã ngân hàng (MB, VCB, TCB, ACB, BIDV...)</label>
+          <input id="admBankId" type="text" />
+          <label>Số tài khoản nhận tiền</label>
+          <input id="admAccNo" type="text" />
+          <label>Tên chủ tài khoản (IN HOA KHÔNG DẤU)</label>
+          <input id="admAccName" type="text" />
+          <label>Giá mỗi mã học phần (VNĐ)</label>
+          <input id="admPrice" type="number" />
+          <label>Webhook Secret (SePay / Casso)</label>
+          <input id="admSecret" type="text" placeholder="API Key từ SePay/Casso" />
+          <label>🔗 URL Máy chủ nạp tiền (để trống nếu chạy độc lập)</label>
+          <input id="admMasterUrl" type="text" placeholder="Ví dụ: http://localhost:9000" />
+          <label>🔑 API Key Máy chủ nạp tiền</label>
+          <input id="admMasterKey" type="text" placeholder="MK_..." />
+          <label class="check-label">
+            <input id="admRefund" type="checkbox" />
+            Tự động hoàn tiền cho mã học phần không đăng ký được
+          </label>
+          <button class="btn btn-primary btn-full" onclick="saveAdminConfig()">💾 Lưu cấu hình</button>
+          <div id="admCfgMsg" class="msg"></div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-top:0">💰 Cộng / Trừ số dư nhanh</h3>
+          <label>Tên đăng nhập người dùng</label>
+          <input id="adjUser" type="text" placeholder="Ví dụ: baolinh123" />
+          <label>Số tiền cộng (hoặc âm để trừ)</label>
+          <input id="adjAmount" type="number" value="50000" />
+          <button class="btn btn-success btn-full" onclick="adjustBalance()">Cập nhật số dư</button>
+          <div id="adjMsg" class="msg"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">📋 Danh sách đơn nạp tiền</h3>
+        <table>
+          <thead><tr><th>Mã GD</th><th>Tài khoản</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th><th>Hành động</th></tr></thead>
+          <tbody id="admTopupBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── Web tĩnh: gọi API sang máy chủ riêng, xác thực bằng Bearer token ──
+  const _urlApi = new URLSearchParams(location.search).get('api');
+  if (_urlApi) localStorage.setItem('dkhp_api_override', _urlApi.replace(/\/$/, ''));
+  const API_BASE = (localStorage.getItem('dkhp_api_override') || window.DKHP_API_BASE || '').replace(/\/$/, '');
+  const _origFetch = window.fetch;
+  window.fetch = async function(input, init) {
+    init = init || {};
+    const isApi = typeof input === 'string' && input.startsWith('/api/');
+    if (!isApi) return _origFetch(input, init);
+    const headers = Object.assign({}, init.headers || {}, {'X-Requested-With': 'DKHP-Client'});
+    const tok = localStorage.getItem('dkhp_token');
+    if (tok) headers['Authorization'] = 'Bearer ' + tok;
+    init.headers = headers;
+    let res;
+    try {
+      res = await _origFetch(API_BASE + input, init);
+    } catch (e) {
+      return new Response(JSON.stringify({detail: 'Không kết nối được máy chủ. Máy chủ có thể đang tắt.'}),
+        {status: 503, headers: {'Content-Type': 'application/json'}});
+    }
+    if (input === '/api/login' || input === '/api/register') {
+      try { const d = await res.clone().json(); if (d && d.token) localStorage.setItem('dkhp_token', d.token); } catch (e) {}
+    }
+    if (input === '/api/logout') localStorage.removeItem('dkhp_token');
+    return res;
+  };
+
+  let authMode = 'login';
+  let currentUser = null;
+  let pricePerCourse = 10000;
+  let activeJobId = null;
+  let requestedCourses = [];
+  let jobTimer = null;
+  let topupTimer = null;
+  let cachedRsaKey = null;
+
+  const fmt = n => Number(n || 0).toLocaleString('vi-VN');
+
+  async function encryptSvPassword(plain) {
+    if (!window.crypto || !window.crypto.subtle || !plain) return '';
+    try {
+      if (!cachedRsaKey) {
+        const r = await fetch('/api/security/pubkey');
+        const d = await r.json();
+        const pemBody = d.pubkey.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+        const bin = Uint8Array.from(atob(pemBody), c => c.charCodeAt(0));
+        cachedRsaKey = await window.crypto.subtle.importKey(
+          'spki', bin.buffer, {name: 'RSA-OAEP', hash: 'SHA-256'}, false, ['encrypt']
+        );
+      }
+      const encBuf = await window.crypto.subtle.encrypt(
+        {name: 'RSA-OAEP'}, cachedRsaKey, new TextEncoder().encode(plain)
+      );
+      return btoa(String.fromCharCode(...new Uint8Array(encBuf)));
+    } catch (e) {
+      return '';
+    }
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    document.getElementById('btnAuthLogin').classList.toggle('active', mode === 'login');
+    document.getElementById('btnAuthReg').classList.toggle('active', mode === 'register');
+    document.getElementById('btnAuthSubmit').textContent = mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản';
+    document.getElementById('authMsg').textContent = '';
+  }
+
+  async function submitAuth() {
+    const username = document.getElementById('authUser').value.trim();
+    const password = document.getElementById('authPass').value;
+    const msgEl = document.getElementById('authMsg');
+    msgEl.textContent = '';
+    const url = authMode === 'login' ? '/api/login' : '/api/register';
+    const res = await fetch(url, {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username, password})
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = data.detail || 'Lỗi đăng nhập';
+      return;
+    }
+    await loadMe();
+  }
+
+  async function logout() {
+    await fetch('/api/logout', {method: 'POST'});
+    currentUser = null;
+    if (jobTimer) clearInterval(jobTimer);
+    if (topupTimer) clearInterval(topupTimer);
+    document.getElementById('userBar').classList.add('hidden');
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('authView').classList.remove('hidden');
+  }
+
+  async function loadMe() {
+    const res = await fetch('/api/me');
+    if (!res.ok) {
+      document.getElementById('authView').classList.remove('hidden');
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('userBar').classList.add('hidden');
+      return;
+    }
+    const data = await res.json();
+    currentUser = data.user;
+    pricePerCourse = data.price_per_course || 10000;
+
+    document.getElementById('authView').classList.add('hidden');
+    document.getElementById('appView').classList.remove('hidden');
+    document.getElementById('userBar').classList.remove('hidden');
+    document.getElementById('lblUser').textContent = currentUser.username + (currentUser.is_admin ? ' (Admin)' : '');
+    document.getElementById('lblBalance').textContent = fmt(currentUser.balance);
+    document.getElementById('lblPriceInfo').textContent = fmt(pricePerCourse) + 'đ';
+    document.getElementById('tabAdminBtn').classList.toggle('hidden', !currentUser.is_admin);
+    updateCost();
+  }
+
+  function switchTab(name) {
+    ['run','topup','history','admin'].forEach(t => {
+      document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle('hidden', t !== name);
+      const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1) + 'Btn');
+      if (btn) btn.classList.toggle('active', t === name);
+    });
+    if (name === 'topup') loadTopups();
+    if (name === 'history') loadHistory();
+    if (name === 'admin') loadAdmin();
+  }
+
+  function parseCourseList() {
+    const lines = document.getElementById('coursesText').value.trim().split('\n');
+    const arr = [];
+    const seen = new Set();
+    for (const l of lines) {
+      const p = l.trim().split(/\s+/);
+      if (p[0] && !seen.has(p[0])) {
+        seen.add(p[0]);
+        arr.push(p[0]);
+      }
+    }
+    return arr;
+  }
+
+  function updateCost() {
+    if (!currentUser) return;
+    const cnt = parseCourseList().length;
+    const cost = cnt * pricePerCourse;
+    const ok = currentUser.balance >= cost;
+    const box = document.getElementById('costBox');
+    box.className = 'cost-box' + (ok ? '' : ' lack');
+    const lack = cost - currentUser.balance;
+    box.innerHTML = `Số mã học phần: <b>${cnt}</b> × ${fmt(pricePerCourse)}đ = <b>${fmt(cost)}đ</b>`
+      + (ok ? ' ✅ Đủ số dư để chạy'
+            : ` ❌ Thiếu <b>${fmt(lack)}đ</b> <button class="btn btn-success btn-sm" style="margin-left:8px" onclick="quickTopup(${lack})">💳 Nạp ngay ${fmt(lack)}đ</button>`);
+  }
+
+  function renderLiveResults(succeededList, finalResults, isFinished) {
+    const el = document.getElementById('liveResultsList');
+    const okSet = new Set(succeededList || []);
+    const resMap = {};
+    if (finalResults && finalResults.results) {
+      for (const r of finalResults.results) resMap[r.ma] = r.ok;
+    }
+    if (!requestedCourses.length) return;
+    el.innerHTML = requestedCourses.map(ma => {
+      if (okSet.has(ma) || resMap[ma] === true) {
+        return `<div class="res-item res-ok"><span>✅ ${ma}</span><span>ĐĂNG KÝ THÀNH CÔNG!</span></div>`;
+      }
+      if (isFinished) {
+        return `<div class="res-item res-err"><span>❌ ${ma}</span><span>Chưa đăng ký được</span></div>`;
+      }
+      return `<div class="res-item res-wait"><span>⏳ ${ma}</span><span>Đang chạy...</span></div>`;
+    }).join('');
+  }
+
+  async function startJob() {
+    const msgEl = document.getElementById('runMsg');
+    msgEl.textContent = '';
+    const sv_user = document.getElementById('svUser').value.trim();
+    const sv_pass_raw = document.getElementById('svPass').value;
+    const courses_text = document.getElementById('coursesText').value;
+    const max_threads = parseInt(document.getElementById('maxThreads').value || '12', 10);
+    const threads_per_course = parseInt(document.getElementById('threadsPerCourse').value || '2', 10);
+    requestedCourses = parseCourseList();
+
+    const sv_pass_enc = await encryptSvPassword(sv_pass_raw);
+    const payload = {
+      sv_user,
+      sv_pass: sv_pass_enc ? '' : sv_pass_raw,
+      sv_pass_enc,
+      courses_text, max_threads, threads_per_course,
+      dual_thread: threads_per_course >= 2,
+      headless: true
+    };
+
+    const res = await fetch('/api/jobs/run', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = data.detail || 'Không thể chạy';
+      return;
+    }
+
+    activeJobId = data.job_id;
+    document.getElementById('btnRun').classList.add('hidden');
+    document.getElementById('btnStop').classList.remove('hidden');
+    const badge = document.getElementById('jobStatusBadge');
+    badge.className = 'pill pill-pending';
+    badge.textContent = 'Đang chạy...';
+    badge.classList.remove('hidden');
+
+    renderLiveResults([], null, false);
+    await loadMe();
+    pollJob();
+    if (jobTimer) clearInterval(jobTimer);
+    jobTimer = setInterval(pollJob, 1500);
+  }
+
+  function toggleSvDetails() {
+    const det = document.getElementById('svInfoDetails');
+    det.classList.toggle('hidden');
+  }
+
+  function renderStudentInfo(info) {
+    if (!info || !info.ma_sv) return;
+    document.getElementById('svInfoId').textContent = info.ma_sv || '-';
+    document.getElementById('svInfoName').textContent = info.ho_ten ? `${info.ho_ten} (${info.ma_sv})` : info.ma_sv;
+    document.getElementById('svInfoClass').textContent = info.lop || 'Đang tải...';
+    document.getElementById('svInfoMajor').textContent = info.nganh || 'Đang tải...';
+    if (info.lop || info.nganh) {
+      document.getElementById('svInfoDetails').classList.remove('hidden');
+    }
+  }
+
+  async function pollJob() {
+    if (!activeJobId) return;
+    const res = await fetch('/api/jobs/' + activeJobId);
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.student_info) renderStudentInfo(data.student_info);
+    const logBox = document.getElementById('logBox');
+    logBox.textContent = (data.logs || []).join('\n');
+    logBox.scrollTop = logBox.scrollHeight;
+
+    const finished = data.status !== 'RUNNING';
+    renderLiveResults(data.succeeded_courses || [], data.result, finished);
+
+    if (finished) {
+      clearInterval(jobTimer);
+      jobTimer = null;
+      document.getElementById('btnRun').classList.remove('hidden');
+      document.getElementById('btnStop').classList.add('hidden');
+      const badge = document.getElementById('jobStatusBadge');
+      badge.className = 'pill ' + (data.status === 'DONE' ? 'pill-paid' : 'pill-err');
+      badge.textContent = data.status;
+      loadMe();
+    }
+  }
+
+  async function stopJob() {
+    if (!activeJobId) return;
+    await fetch('/api/jobs/' + activeJobId + '/stop', {method: 'POST'});
+  }
+
+  function setAmount(v) { document.getElementById('topupAmount').value = v; }
+
+  // Nạp nhanh: chuyển tab, điền số tiền (làm tròn lên bội 1.000đ) và tạo QR luôn
+  async function quickTopup(amount) {
+    const amt = Math.max(10000, Math.ceil(amount / 1000) * 1000);
+    switchTab('topup');
+    setAmount(amt);
+    await createTopup();
+  }
+
+  function copyText(id, btn) {
+    const txt = document.getElementById(id).textContent.trim();
+    const done = () => { const old = btn.textContent; btn.textContent = '✔ Đã chép'; setTimeout(() => btn.textContent = old, 1200); };
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(done);
+    else { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
+  }
+
+  async function createTopup() {
+    const amount = parseInt(document.getElementById('topupAmount').value || '0', 10);
+    const msgEl = document.getElementById('topupMsg');
+    msgEl.textContent = '';
+    const res = await fetch('/api/topups', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({amount})
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = data.detail || 'Lỗi tạo QR';
+      return;
+    }
+    document.getElementById('qrWrap').classList.remove('hidden');
+    document.getElementById('qrImg').src = data.qr_url;
+    document.getElementById('qrBank').textContent = data.bank_id;
+    document.getElementById('qrAcc').textContent = data.account_no;
+    document.getElementById('qrName').textContent = data.account_name;
+    document.getElementById('qrAmt').textContent = fmt(data.amount) + 'đ';
+    document.getElementById('qrCode').textContent = data.code;
+
+    document.getElementById('paidBanner').classList.add('hidden');
+    document.getElementById('qrPending').classList.remove('hidden');
+    const startBalance = currentUser ? currentUser.balance : 0;
+    loadTopups();
+    if (topupTimer) clearInterval(topupTimer);
+    topupTimer = setInterval(async () => {
+      await loadTopups();
+      await loadMe();
+      if (currentUser && currentUser.balance > startBalance) {
+        clearInterval(topupTimer); topupTimer = null;
+        document.getElementById('qrPending').classList.add('hidden');
+        document.getElementById('paidBanner').classList.remove('hidden');
+      }
+    }, 3000);
+  }
+
+  async function loadTopups() {
+    const res = await fetch('/api/topups');
+    if (!res.ok) return;
+    const data = await res.json();
+    document.getElementById('topupTableBody').innerHTML = data.topups.map(t => `
+      <tr>
+        <td><b>${t.code}</b></td>
+        <td>${fmt(t.amount)}đ</td>
+        <td><span class="pill ${t.status === 'PAID' ? 'pill-paid' : 'pill-pending'}">${t.status}</span></td>
+        <td>${t.paid_at || t.created_at}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function loadHistory() {
+    const res = await fetch('/api/jobs');
+    if (!res.ok) return;
+    const data = await res.json();
+    document.getElementById('historyTableBody').innerHTML = data.jobs.map(j => `
+      <tr>
+        <td><code>${j.id}</code></td>
+        <td>${j.course_count}</td>
+        <td>${fmt(j.cost)}đ</td>
+        <td>${fmt(j.refunded)}đ</td>
+        <td>${j.success_count}/${j.course_count}</td>
+        <td><span class="pill ${j.status === 'DONE' ? 'pill-paid' : 'pill-pending'}">${j.status}</span></td>
+        <td>${j.created_at}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function loadAdmin() {
+    const res = await fetch('/api/admin/overview');
+    if (!res.ok) return;
+    const data = await res.json();
+    document.getElementById('admBankId').value = data.config.bank_id;
+    document.getElementById('admAccNo').value = data.config.account_no;
+    document.getElementById('admAccName').value = data.config.account_name;
+    document.getElementById('admPrice').value = data.config.price_per_course;
+    document.getElementById('admSecret').value = data.config.webhook_secret;
+    document.getElementById('admMasterUrl').value = data.config.master_url || '';
+    document.getElementById('admMasterKey').value = data.config.master_api_key || '';
+    document.getElementById('admRefund').checked = !!data.config.refund_on_fail;
+
+    document.getElementById('admTopupBody').innerHTML = data.topups.map(t => `
+      <tr>
+        <td><b>${t.code}</b></td>
+        <td>${t.username}</td>
+        <td>${fmt(t.amount)}đ</td>
+        <td><span class="pill ${t.status === 'PAID' ? 'pill-paid' : 'pill-pending'}">${t.status}</span></td>
+        <td>${t.created_at}</td>
+        <td>${t.status === 'PENDING'
+          ? `<button class="btn btn-success btn-sm" onclick="approveTopup('${t.code}')">Duyệt & Cộng tiền</button>`
+          : '✔ Đã duyệt'}</td>
+      </tr>
+    `).join('');
+  }
+
+  async function saveAdminConfig() {
+    const msgEl = document.getElementById('admCfgMsg');
+    msgEl.textContent = '';
+    const res = await fetch('/api/admin/config', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        bank_id: document.getElementById('admBankId').value,
+        account_no: document.getElementById('admAccNo').value,
+        account_name: document.getElementById('admAccName').value,
+        price_per_course: parseInt(document.getElementById('admPrice').value || '10000', 10),
+        webhook_secret: document.getElementById('admSecret').value,
+        master_url: document.getElementById('admMasterUrl').value,
+        master_api_key: document.getElementById('admMasterKey').value,
+        refund_on_fail: document.getElementById('admRefund').checked
+      })
+    });
+    if (res.ok) {
+      msgEl.className = 'msg ok';
+      msgEl.textContent = '✅ Đã lưu cấu hình!';
+      loadMe();
+    } else {
+      msgEl.className = 'msg err';
+      msgEl.textContent = '❌ Lỗi lưu cấu hình';
+    }
+  }
+
+  async function approveTopup(code) {
+    const res = await fetch('/api/admin/topups/' + code + '/approve', {method: 'POST'});
+    if (res.ok) { loadAdmin(); loadMe(); }
+  }
+
+  async function adjustBalance() {
+    const msgEl = document.getElementById('adjMsg');
+    msgEl.textContent = '';
+    const res = await fetch('/api/admin/adjust-balance', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        username: document.getElementById('adjUser').value.trim(),
+        amount: parseInt(document.getElementById('adjAmount').value || '0', 10)
+      })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      msgEl.className = 'msg ok';
+      msgEl.textContent = '✅ Số dư mới: ' + fmt(data.new_balance) + 'đ';
+      loadMe();
+    } else {
+      msgEl.className = 'msg err';
+      msgEl.textContent = data.detail || 'Lỗi';
+    }
+  }
+
+  loadMe();
+</script>
+</body>
+</html>
