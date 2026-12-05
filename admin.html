@@ -72,7 +72,8 @@
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0">⚙️ Cấu hình Ngân hàng VietQR & Giá dịch vụ</h3>
+      <h3 style="margin-top:0">⚙️ Cấu hình Ngân hàng VietQR (Chính & Phụ) & Giá dịch vụ</h3>
+      <div style="font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:6px;">🏦 Ngân hàng CHÍNH (QR 1)</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
         <div>
           <label>Mã ngân hàng (MB, VCB, TCB, ACB, BIDV...)</label>
@@ -86,6 +87,25 @@
           <label>Tên chủ TK (IN HOA KHÔNG DẤU)</label>
           <input id="cfgName" type="text" placeholder="NGUYEN VAN A" />
         </div>
+      </div>
+
+      <div style="font-size:13px;font-weight:700;color:#0f766e;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #cbd5e1;">🏦 Ngân hàng PHỤ — QR dự phòng STK khác (để trống nếu không dùng)</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+        <div>
+          <label>Mã ngân hàng phụ (VCB, TCB, BIDV, MOMO...)</label>
+          <input id="cfgBank2" type="text" placeholder="VD: VCB" />
+        </div>
+        <div>
+          <label>Số tài khoản phụ</label>
+          <input id="cfgAcc2" type="text" placeholder="VD: 1023456789" />
+        </div>
+        <div>
+          <label>Tên chủ TK phụ (IN HOA KHÔNG DẤU)</label>
+          <input id="cfgName2" type="text" placeholder="VD: NGUYEN VIET TAI" />
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;">
         <div>
           <label>Giá mỗi mã học phần (VNĐ)</label>
           <input id="cfgPrice" type="number" value="10000" />
@@ -166,6 +186,9 @@
     document.getElementById('cfgBank').value = cfg.bank_id || '';
     document.getElementById('cfgAcc').value = cfg.account_no || '';
     document.getElementById('cfgName').value = cfg.account_name || '';
+    document.getElementById('cfgBank2').value = cfg.bank_id_2 || '';
+    document.getElementById('cfgAcc2').value = cfg.account_no_2 || '';
+    document.getElementById('cfgName2').value = cfg.account_name_2 || '';
     document.getElementById('cfgPrice').value = cfg.price_per_course || 10000;
     document.getElementById('cfgSecret').value = cfg.webhook_secret || '';
     document.getElementById('cfgRefund').checked = !!cfg.refund_on_fail;
@@ -235,6 +258,9 @@
       bank_id: document.getElementById('cfgBank').value,
       account_no: document.getElementById('cfgAcc').value,
       account_name: document.getElementById('cfgName').value,
+      bank_id_2: document.getElementById('cfgBank2').value,
+      account_no_2: document.getElementById('cfgAcc2').value,
+      account_name_2: document.getElementById('cfgName2').value,
       price_per_course: parseInt(document.getElementById('cfgPrice').value || '10000', 10),
       webhook_secret: document.getElementById('cfgSecret').value,
       refund_on_fail: document.getElementById('cfgRefund').checked,

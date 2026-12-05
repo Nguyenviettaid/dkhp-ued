@@ -373,7 +373,11 @@
         <div id="qrWrap" class="qr-wrap hidden" style="margin-top:16px;">
 <div id="paidBanner" class="hidden" style="background:#dcfce7;border:1px solid #86efac;color:#166534;padding:14px;border-radius:10px;font-weight:700;font-size:16px;margin-bottom:10px;">🎉 Đã nhận tiền! Số dư đã được cộng — quay lại tab "Đăng ký học phần" để chạy.</div>
           <div id="qrPending">
-            <div style="font-weight:700;margin-bottom:6px;">📱 Mở app ngân hàng → Quét mã QR → Bấm chuyển (đã điền sẵn số tiền & nội dung)</div>
+            <div style="font-weight:700;margin-bottom:8px;">📱 Mở app ngân hàng → Quét mã QR → Bấm chuyển (đã điền sẵn số tiền & nội dung)</div>
+            <div id="qrBankTabs" class="hidden" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:10px;">
+              <button id="btnQrMain" type="button" class="btn btn-primary btn-sm" onclick="selectQrBank(1)">🏦 QR Chính</button>
+              <button id="btnQrSub" type="button" class="btn btn-ghost btn-sm" onclick="selectQrBank(2)">🏦 QR Phụ (STK 2)</button>
+            </div>
             <img id="qrImg" src="" alt="VietQR" style="max-width:300px;width:100%;" />
             <p style="margin:8px 0 4px;"><b>Ngân hàng:</b> <span id="qrBank"></span></p>
             <p style="margin:4px 0;"><b>STK:</b> <span id="qrAcc"></span> <button class="btn btn-ghost btn-sm" onclick="copyText('qrAcc', this)">Sao chép</button></p>
@@ -411,12 +415,18 @@
       <div class="grid-2">
         <div class="card">
           <h3 style="margin-top:0">⚙️ Cấu hình VietQR, Giá & Máy chủ</h3>
-          <label>Mã ngân hàng (MB, VCB, TCB, ACB, BIDV...)</label>
+          <label>Mã ngân hàng chính (MB, VCB, TCB, ACB, BIDV...)</label>
           <input id="admBankId" type="text" />
-          <label>Số tài khoản nhận tiền</label>
+          <label>Số tài khoản nhận tiền chính</label>
           <input id="admAccNo" type="text" />
-          <label>Tên chủ tài khoản (IN HOA KHÔNG DẤU)</label>
+          <label>Tên chủ tài khoản chính (IN HOA KHÔNG DẤU)</label>
           <input id="admAccName" type="text" />
+          <label>Mã ngân hàng PHỤ — QR dự phòng (để trống nếu không dùng)</label>
+          <input id="admBankId2" type="text" placeholder="VD: VCB" />
+          <label>Số tài khoản PHỤ</label>
+          <input id="admAccNo2" type="text" placeholder="VD: 1023456789" />
+          <label>Tên chủ tài khoản PHỤ (IN HOA KHÔNG DẤU)</label>
+          <input id="admAccName2" type="text" placeholder="VD: NGUYEN VIET TAI" />
           <label>Giá mỗi mã học phần (VNĐ)</label>
           <input id="admPrice" type="number" />
           <label>Webhook Secret (SePay / Casso)</label>
@@ -740,6 +750,19 @@
     else { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove(); done(); }
   }
 
+  let currentTopupData = null;
+
+  function selectQrBank(idx) {
+    if (!currentTopupData) return;
+    const isSub = idx === 2 && currentTopupData.qr_url_2;
+    document.getElementById('qrImg').src = isSub ? currentTopupData.qr_url_2 : currentTopupData.qr_url;
+    document.getElementById('qrBank').textContent = isSub ? currentTopupData.bank_id_2 : currentTopupData.bank_id;
+    document.getElementById('qrAcc').textContent = isSub ? currentTopupData.account_no_2 : currentTopupData.account_no;
+    document.getElementById('qrName').textContent = isSub ? currentTopupData.account_name_2 : currentTopupData.account_name;
+    document.getElementById('btnQrMain').className = 'btn btn-sm ' + (isSub ? 'btn-ghost' : 'btn-primary');
+    document.getElementById('btnQrSub').className = 'btn btn-sm ' + (isSub ? 'btn-primary' : 'btn-ghost');
+  }
+
   async function createTopup() {
     const amount = parseInt(document.getElementById('topupAmount').value || '0', 10);
     const msgEl = document.getElementById('topupMsg');
@@ -754,11 +777,17 @@
       msgEl.textContent = data.detail || 'Lỗi tạo QR';
       return;
     }
+    currentTopupData = data;
     document.getElementById('qrWrap').classList.remove('hidden');
-    document.getElementById('qrImg').src = data.qr_url;
-    document.getElementById('qrBank').textContent = data.bank_id;
-    document.getElementById('qrAcc').textContent = data.account_no;
-    document.getElementById('qrName').textContent = data.account_name;
+    const tabsEl = document.getElementById('qrBankTabs');
+    if (data.qr_url_2) {
+      tabsEl.classList.remove('hidden');
+      document.getElementById('btnQrMain').textContent = '🏦 QR Chính (' + data.bank_id + ')';
+      document.getElementById('btnQrSub').textContent = '🏦 QR Phụ (' + data.bank_id_2 + ')';
+    } else {
+      tabsEl.classList.add('hidden');
+    }
+    selectQrBank(1);
     document.getElementById('qrAmt').textContent = fmt(data.amount) + 'đ';
     document.getElementById('qrCode').textContent = data.code;
 
@@ -816,6 +845,9 @@
     document.getElementById('admBankId').value = data.config.bank_id;
     document.getElementById('admAccNo').value = data.config.account_no;
     document.getElementById('admAccName').value = data.config.account_name;
+    document.getElementById('admBankId2').value = data.config.bank_id_2 || '';
+    document.getElementById('admAccNo2').value = data.config.account_no_2 || '';
+    document.getElementById('admAccName2').value = data.config.account_name_2 || '';
     document.getElementById('admPrice').value = data.config.price_per_course;
     document.getElementById('admSecret').value = data.config.webhook_secret;
     document.getElementById('admMasterUrl').value = data.config.master_url || '';
@@ -845,6 +877,9 @@
         bank_id: document.getElementById('admBankId').value,
         account_no: document.getElementById('admAccNo').value,
         account_name: document.getElementById('admAccName').value,
+        bank_id_2: document.getElementById('admBankId2').value,
+        account_no_2: document.getElementById('admAccNo2').value,
+        account_name_2: document.getElementById('admAccName2').value,
         price_per_course: parseInt(document.getElementById('admPrice').value || '10000', 10),
         webhook_secret: document.getElementById('admSecret').value,
         master_url: document.getElementById('admMasterUrl').value,
