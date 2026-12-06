@@ -292,7 +292,9 @@
         <label>Tài khoản cổng trường (Mã SV)</label>
         <input id="svUser" type="text" placeholder="Ví dụ: 3200325022" />
         <label>Mật khẩu cổng trường <span style="font-weight:400;color:#16a34a">🔒 Mã hóa RSA-2048 trên trình duyệt, không lưu CSDL</span></label>
-        <input id="svPass" type="password" placeholder="Nhập mật khẩu qlht.ued.udn.vn" />
+        <input id="svPass" type="password" placeholder="Nhập mật khẩu qlht.ued.udn.vn" onkeydown="if(event.key==='Enter')checkStudentInfo()" />
+        <button id="btnCheckSv" type="button" class="btn btn-ghost btn-sm" style="margin-top:8px;width:100%;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;" onclick="checkStudentInfo()">🔍 Kết nối qlht.ued.udn.vn/sinhvien kiểm tra thông tin SV (Miễn phí)</button>
+        <div id="checkSvMsg" class="msg" style="margin-top:4px;font-size:12.5px;"></div>
 
         <label>Danh sách học phần (<code>MÃ_HP  LỚP_CHÍNH  LỚP_PHỤ...</code>)</label>
         <textarea id="coursesText" oninput="updateCost()">32031125 25-0101 25-0102
@@ -325,15 +327,29 @@
       </div>
 
       <div class="card">
-        <div id="svInfoBox" class="cost-box" style="margin-top:0;margin-bottom:12px;background:#f8fafc;border-color:#cbd5e1;">
-          <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;" onclick="toggleSvDetails()">
-            <span>👤 <b>Thông tin sinh viên:</b> <span id="svInfoName" style="color:#1d4ed8;text-decoration:underline;">Chưa đăng nhập cổng trường</span></span>
-            <span style="font-size:12px;color:var(--muted);" id="svInfoToggleHint">▼ Bấm tên xem Lớp & Ngành</span>
+        <div id="svInfoBox" class="cost-box" style="margin-top:0;margin-bottom:12px;background:#1e5799;border-color:#164378;color:#fff;padding:10px 14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer;flex-wrap:wrap;gap:6px;" onclick="toggleSvDetails()">
+            <span style="font-size:14px;">Trang thông tin &nbsp;|&nbsp; Tài khoản <b id="svInfoName" style="color:#fff;text-decoration:underline;">Chưa đăng nhập cổng trường</b>!</span>
+            <span style="font-size:12px;color:#dbeafe;" id="svInfoToggleHint">▼ Bấm vô tên xem Thông tin cá nhân</span>
           </div>
-          <div id="svInfoDetails" class="hidden" style="margin-top:8px;padding-top:8px;border-top:1px dashed #cbd5e1;font-size:13px;line-height:1.6;">
-            <div>• <b>Mã SV (TK):</b> <span id="svInfoId">-</span></div>
-            <div>• <b>Lớp đang học:</b> <span id="svInfoClass">-</span></div>
-            <div>• <b>Ngành học:</b> <span id="svInfoMajor">-</span></div>
+          <div id="svInfoDetails" class="hidden" style="margin-top:10px;background:#ffffff;color:#0f172a;border:2px solid #235d93;border-radius:4px;overflow:hidden;box-shadow:0 6px 18px rgba(0,0,0,0.18);">
+            <div style="background:#235d93;color:#fff;padding:6px 12px;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center;">
+              <span>Thông tin người dùng</span>
+              <span style="cursor:pointer;font-weight:700;" onclick="event.stopPropagation();toggleSvDetails()">[X]</span>
+            </div>
+            <div style="padding:12px 14px;">
+              <fieldset style="border:1px solid #cbd5e1;border-radius:4px;padding:10px 14px;margin:0;">
+                <legend style="font-size:13px;color:#1e293b;padding:0 6px;">Thông tin cá nhân</legend>
+                <table style="width:100%;border-collapse:collapse;font-size:13.5px;">
+                  <tr><td style="border:none;padding:4px 8px;text-align:right;width:36%;color:#334155;">Mã đăng nhập:</td><td style="border:none;padding:4px 8px;font-weight:700;" id="svInfoId">-</td></tr>
+                  <tr><td style="border:none;padding:4px 8px;text-align:right;color:#334155;">Họ tên:</td><td style="border:none;padding:4px 8px;font-weight:700;" id="svInfoFullName">-</td></tr>
+                  <tr><td style="border:none;padding:4px 8px;text-align:right;color:#334155;">Ngày sinh:</td><td style="border:none;padding:4px 8px;font-weight:700;" id="svInfoDob">-</td></tr>
+                  <tr><td style="border:none;padding:4px 8px;text-align:right;color:#334155;">Quê quán:</td><td style="border:none;padding:4px 8px;font-weight:700;" id="svInfoHometown">-</td></tr>
+                  <tr><td style="border:none;padding:4px 8px;text-align:right;color:#334155;">Lớp:</td><td style="border:none;padding:4px 8px;font-weight:700;" id="svInfoClass">-</td></tr>
+                  <tr><td style="border:none;padding:4px 8px;text-align:right;color:#334155;">Ngành học:</td><td style="border:none;padding:4px 8px;font-weight:700;" id="svInfoMajor">-</td></tr>
+                </table>
+              </fieldset>
+            </div>
           </div>
         </div>
 
@@ -733,14 +749,57 @@
     det.classList.toggle('hidden');
   }
 
-  function renderStudentInfo(info) {
+  function renderStudentInfo(info, autoOpen) {
     if (!info || !info.ma_sv) return;
     document.getElementById('svInfoId').textContent = info.ma_sv || '-';
-    document.getElementById('svInfoName').textContent = info.ho_ten ? `${info.ho_ten} (${info.ma_sv})` : info.ma_sv;
-    document.getElementById('svInfoClass').textContent = info.lop || 'Đang tải...';
-    document.getElementById('svInfoMajor').textContent = info.nganh || 'Đang tải...';
-    if (info.lop || info.nganh) {
+    document.getElementById('svInfoName').textContent = info.ho_ten || info.ma_sv;
+    document.getElementById('svInfoFullName').textContent = info.ho_ten || '-';
+    document.getElementById('svInfoDob').textContent = info.ngay_sinh || '-';
+    document.getElementById('svInfoHometown').textContent = info.que_quan || '-';
+    document.getElementById('svInfoClass').textContent = info.lop || '-';
+    document.getElementById('svInfoMajor').textContent = info.nganh || '-';
+    if (autoOpen) {
       document.getElementById('svInfoDetails').classList.remove('hidden');
+    }
+  }
+
+  async function checkStudentInfo() {
+    const sv_user = document.getElementById('svUser').value.trim();
+    const sv_pass_raw = document.getElementById('svPass').value;
+    const msgEl = document.getElementById('checkSvMsg');
+    const btn = document.getElementById('btnCheckSv');
+    if (!sv_user || !sv_pass_raw) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = '⚠ Vui lòng nhập Mã SV và Mật khẩu cổng trường trước!';
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = '⏳ Đang kết nối qlht.ued.udn.vn/sinhvien...';
+    msgEl.className = 'msg';
+    msgEl.style.color = '#2563eb';
+    msgEl.textContent = 'Đang đăng nhập cổng sinh viên UED (khoảng 4–6 giây)...';
+    try {
+      const sv_pass_enc = await encryptSvPassword(sv_pass_raw);
+      const res = await fetch('/api/student-info', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({sv_user, sv_pass: sv_pass_enc ? '' : sv_pass_raw, sv_pass_enc})
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.className = 'msg err';
+        msgEl.textContent = '❌ ' + (data.detail || 'Không lấy được thông tin sinh viên');
+        return;
+      }
+      renderStudentInfo(data.student_info, false);
+      msgEl.className = 'msg ok';
+      msgEl.textContent = '✅ Đã kết nối! Bấm vào tên sinh viên bên phải để xem bảng Thông tin cá nhân.';
+    } catch (e) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = '❌ Lỗi kết nối máy chủ';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔍 Kết nối qlht.ued.udn.vn/sinhvien kiểm tra thông tin SV (Miễn phí)';
     }
   }
 
