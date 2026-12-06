@@ -429,8 +429,12 @@
           <input id="admAccName2" type="text" placeholder="VD: NGUYEN VIET TAI" />
           <label>Giá mỗi mã học phần (VNĐ)</label>
           <input id="admPrice" type="number" />
-          <label>Webhook Secret (SePay / Casso)</label>
-          <input id="admSecret" type="text" placeholder="API Key từ SePay/Casso" />
+          <label>🔑 SePay API Token (Tự động cộng tiền MB Bank không cần duyệt)</label>
+          <input id="admSepayToken" type="password" placeholder="API Token từ my.sepay.vn" />
+          <label>🔗 Hoặc Link API MB Bank (Web2M...) / Casso Key</label>
+          <input id="admMbApiUrl" type="password" placeholder="Tùy chọn" />
+          <label>Webhook Secret (nếu dùng thêm Webhook)</label>
+          <input id="admSecret" type="text" placeholder="Tùy chọn" />
           <label>🔗 URL Máy chủ nạp tiền (để trống nếu chạy độc lập)</label>
           <input id="admMasterUrl" type="text" placeholder="Ví dụ: http://localhost:9000" />
           <label>🔑 API Key Máy chủ nạp tiền</label>
@@ -849,6 +853,8 @@
     document.getElementById('admAccNo2').value = data.config.account_no_2 || '';
     document.getElementById('admAccName2').value = data.config.account_name_2 || '';
     document.getElementById('admPrice').value = data.config.price_per_course;
+    document.getElementById('admSepayToken').value = data.config.sepay_api_token || '';
+    document.getElementById('admMbApiUrl').value = data.config.mb_api_url || '';
     document.getElementById('admSecret').value = data.config.webhook_secret;
     document.getElementById('admMasterUrl').value = data.config.master_url || '';
     document.getElementById('admMasterKey').value = data.config.master_api_key || '';
@@ -881,6 +887,8 @@
         account_no_2: document.getElementById('admAccNo2').value,
         account_name_2: document.getElementById('admAccName2').value,
         price_per_course: parseInt(document.getElementById('admPrice').value || '10000', 10),
+        sepay_api_token: document.getElementById('admSepayToken').value,
+        mb_api_url: document.getElementById('admMbApiUrl').value,
         webhook_secret: document.getElementById('admSecret').value,
         master_url: document.getElementById('admMasterUrl').value,
         master_api_key: document.getElementById('admMasterKey').value,
