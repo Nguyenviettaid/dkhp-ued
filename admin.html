@@ -149,21 +149,51 @@
 <script>
   const _urlApi = new URLSearchParams(location.search).get('api');
   if (_urlApi) localStorage.setItem('dkhp_api_override', _urlApi.replace(/\/$/, ''));
-  const API_BASE = (localStorage.getItem('dkhp_api_override') || window.DKHP_API_BASE || '').replace(/\/$/, '');
+  let _activeBase = '';
   const fmt = n => Number(n || 0).toLocaleString('vi-VN');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let USERS = [];
+
+  async function _getFreshCfgBase() {
+    try {
+      const r = await fetch('config.js?t=' + Date.now(), {cache: 'no-store'});
+      const txt = await r.text();
+      const m = txt.match(/DKHP_API_BASE\s*=\s*["']([^"']+)["']/);
+      return m ? m[1].replace(/\/$/, '') : '';
+    } catch (e) { return ''; }
+  }
 
   async function api(path, method, body) {
     const headers = {'X-Requested-With': 'DKHP-Client'};
     const tok = localStorage.getItem('dkhp_admin_token');
     if (tok) headers['Authorization'] = 'Bearer ' + tok;
     if (body !== undefined) headers['Content-Type'] = 'application/json';
-    let res;
-    try {
-      res = await fetch(API_BASE + path, {method: method || 'GET', headers, body: body !== undefined ? JSON.stringify(body) : undefined});
-    } catch (e) {
-      return {ok: false, data: {detail: 'Không kết nối được máy chủ (máy chủ đang tắt?)'}};
+    const freshCfg = !_activeBase ? await _getFreshCfgBase() : '';
+    const rawList = [
+      _activeBase,
+      _urlApi,
+      freshCfg,
+      window.DKHP_API_BASE,
+      localStorage.getItem('dkhp_api_override'),
+      'http://127.0.0.1:8000',
+      'http://localhost:8000'
+    ];
+    const bases = [];
+    for (const b of rawList) {
+      const clean = (b || '').trim().replace(/\/$/, '');
+      if (clean && !clean.includes('DAN-LINK-MAY-CHU') && !bases.includes(clean)) bases.push(clean);
+    }
+    let res = null;
+    for (const base of bases) {
+      try {
+        res = await fetch(base + path, {method: method || 'GET', headers, body: body !== undefined ? JSON.stringify(body) : undefined});
+        _activeBase = base;
+        break;
+      } catch (e) {}
+    }
+    if (!res) {
+      _activeBase = '';
+      return {ok: false, data: {detail: 'Không kết nối được máy chủ (hãy bật CHAY_ONLINE_CLOUDFLARE.bat trên máy chủ!)'}};
     }
     let data = {};
     try { data = await res.json(); } catch (e) {}

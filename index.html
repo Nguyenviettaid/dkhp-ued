@@ -470,11 +470,48 @@
 </div>
 
 <script>
-  // ── Web tĩnh: gọi API sang máy chủ riêng, xác thực bằng Bearer token ──
+  // ── Web tĩnh: gọi API sang máy chủ riêng, tự dò kết nối & chống kẹt cache cũ ──
   const _urlApi = new URLSearchParams(location.search).get('api');
   if (_urlApi) localStorage.setItem('dkhp_api_override', _urlApi.replace(/\/$/, ''));
-  const API_BASE = (localStorage.getItem('dkhp_api_override') || window.DKHP_API_BASE || '').replace(/\/$/, '');
   const _origFetch = window.fetch;
+  let _activeBase = '';
+
+  async function _getFreshCfgBase() {
+    try {
+      const r = await _origFetch('config.js?t=' + Date.now(), {cache: 'no-store'});
+      const txt = await r.text();
+      const m = txt.match(/DKHP_API_BASE\s*=\s*["']([^"']+)["']/);
+      return m ? m[1].replace(/\/$/, '') : '';
+    } catch (e) { return ''; }
+  }
+
+  async function _callBackend(input, init) {
+    const freshCfg = !_activeBase ? await _getFreshCfgBase() : '';
+    const rawList = [
+      _activeBase,
+      _urlApi,
+      freshCfg,
+      window.DKHP_API_BASE,
+      localStorage.getItem('dkhp_api_override'),
+      'http://127.0.0.1:8000',
+      'http://localhost:8000'
+    ];
+    const bases = [];
+    for (const b of rawList) {
+      const clean = (b || '').trim().replace(/\/$/, '');
+      if (clean && !clean.includes('DAN-LINK-MAY-CHU') && !bases.includes(clean)) bases.push(clean);
+    }
+    for (const base of bases) {
+      try {
+        const res = await _origFetch(base + input, init);
+        _activeBase = base;
+        return res;
+      } catch (e) {}
+    }
+    _activeBase = '';
+    throw new Error('UNREACHABLE');
+  }
+
   window.fetch = async function(input, init) {
     init = init || {};
     const isApi = typeof input === 'string' && input.startsWith('/api/');
@@ -485,9 +522,9 @@
     init.headers = headers;
     let res;
     try {
-      res = await _origFetch(API_BASE + input, init);
+      res = await _callBackend(input, init);
     } catch (e) {
-      return new Response(JSON.stringify({detail: 'Không kết nối được máy chủ. Máy chủ có thể đang tắt.'}),
+      return new Response(JSON.stringify({detail: 'Không kết nối được máy chủ. Hãy bật CHAY_ONLINE_CLOUDFLARE.bat trên máy chủ!'}),
         {status: 503, headers: {'Content-Type': 'application/json'}});
     }
     if (input === '/api/login' || input === '/api/register') {
