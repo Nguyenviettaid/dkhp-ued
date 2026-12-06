@@ -372,14 +372,17 @@
     <div id="tabTopup" class="grid-2 hidden">
       <div class="card">
         <h3 style="margin-top:0">Nạp tiền qua mã QR tự động</h3>
+        <div id="promoBanner" class="hidden" style="background:linear-gradient(135deg,#fdf2f8,#fce7f3);border:1px solid #f9a8d4;color:#9d174d;padding:10px 14px;border-radius:10px;font-size:13.5px;font-weight:700;margin-bottom:10px;">
+          🎁 KHUYẾN MÃI ĐANG BẬT: Nạp từ <span id="lblPromoMin">50,000đ</span> được tặng thêm +<span id="lblPromoPct">10</span>% vào ví!
+        </div>
         <p style="font-size:13px;color:var(--muted)">
           Phí dịch vụ: <b id="lblPriceInfo">10,000đ</b> / 1 mã học phần. Bạn cần nạp đủ số dư trước khi chạy.
         </p>
         <div class="row-inline">
-          <button class="btn btn-ghost btn-sm" onclick="setAmount(10000)">10.000đ (1 mã)</button>
-          <button class="btn btn-ghost btn-sm" onclick="setAmount(30000)">30.000đ (3 mã)</button>
-          <button class="btn btn-ghost btn-sm" onclick="setAmount(50000)">50.000đ (5 mã)</button>
-          <button class="btn btn-ghost btn-sm" onclick="setAmount(100000)">100.000đ (10 mã)</button>
+          <button id="btnAmt10" class="btn btn-ghost btn-sm" onclick="setAmount(10000)">10.000đ (1 mã)</button>
+          <button id="btnAmt30" class="btn btn-ghost btn-sm" onclick="setAmount(30000)">30.000đ (3 mã)</button>
+          <button id="btnAmt50" class="btn btn-ghost btn-sm" onclick="setAmount(50000)">50.000đ (5 mã)</button>
+          <button id="btnAmt100" class="btn btn-ghost btn-sm" onclick="setAmount(100000)">100.000đ (10 mã)</button>
         </div>
         <label>Số tiền muốn nạp (VNĐ)</label>
         <input id="topupAmount" type="number" min="10000" step="10000" value="30000" />
@@ -398,7 +401,8 @@
             <p style="margin:8px 0 4px;"><b>Ngân hàng:</b> <span id="qrBank"></span></p>
             <p style="margin:4px 0;"><b>STK:</b> <span id="qrAcc"></span> <button class="btn btn-ghost btn-sm" onclick="copyText('qrAcc', this)">Sao chép</button></p>
             <p style="margin:4px 0;"><b>Chủ TK:</b> <span id="qrName"></span></p>
-            <p style="margin:4px 0;"><b>Số tiền:</b> <span id="qrAmt" style="color:var(--danger);font-weight:700"></span></p>
+            <p style="margin:4px 0;"><b>Số tiền chuyển:</b> <span id="qrAmt" style="color:var(--danger);font-weight:700"></span></p>
+            <p id="qrBonusRow" class="hidden" style="margin:4px 0;color:#15803d;font-weight:700;background:#dcfce7;padding:4px 8px;border-radius:6px;display:inline-block;">🎁 Tặng thêm khuyến mãi: +<span id="qrBonusAmt">0</span>đ → Ví nhận: <span id="qrTotalCredit">0</span>đ</p>
             <p style="margin:4px 0;"><b>Nội dung CK (bắt buộc):</b> <code id="qrCode" style="font-size:16px;background:#fef08a;padding:2px 6px;border-radius:4px;"></code> <button class="btn btn-ghost btn-sm" onclick="copyText('qrCode', this)">Sao chép</button></p>
             <p style="font-size:12px;color:var(--muted);margin-top:8px;">⏳ Tự động kiểm tra tiền vào mỗi 3 giây — không cần bấm gì thêm.</p>
             <p style="font-size:12.5px;margin-top:6px;">
@@ -445,6 +449,14 @@
           <input id="admAccName2" type="text" placeholder="VD: NGUYEN VIET TAI" />
           <label>Giá mỗi mã học phần (VNĐ)</label>
           <input id="admPrice" type="number" />
+          <label class="check-label" style="color:#9d174d;font-weight:700;margin-top:10px;">
+            <input id="admPromoEnabled" type="checkbox" />
+            🎁 Bật khuyến mãi nạp tiền (Tự động tặng thêm % khi đạt mốc)
+          </label>
+          <div class="row-inline" style="margin-top:4px;">
+            <div style="flex:1"><label style="margin-top:0">% Khuyến mãi</label><input id="admPromoPercent" type="number" value="10" /></div>
+            <div style="flex:1"><label style="margin-top:0">Nạp tối thiểu nhận KM (VNĐ)</label><input id="admPromoMin" type="number" value="50000" /></div>
+          </div>
           <label>🔑 SePay API Token (Tự động cộng tiền MB Bank không cần duyệt)</label>
           <input id="admSepayToken" type="password" placeholder="API Token từ my.sepay.vn" />
           <label>🔗 Hoặc Link API MB Bank (Web2M...) / Casso Key</label>
@@ -630,6 +642,7 @@
     const data = await res.json();
     currentUser = data.user;
     pricePerCourse = data.price_per_course || 10000;
+    const promo = data.promo || {enabled: false, percent: 10, min_amount: 50000};
 
     document.getElementById('authView').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
@@ -638,6 +651,28 @@
     document.getElementById('lblBalance').textContent = fmt(currentUser.balance);
     document.getElementById('lblPriceInfo').textContent = fmt(pricePerCourse) + 'đ';
     document.getElementById('tabAdminBtn').classList.toggle('hidden', !currentUser.is_admin);
+
+    const pBanner = document.getElementById('promoBanner');
+    if (promo.enabled) {
+      pBanner.classList.remove('hidden');
+      document.getElementById('lblPromoMin').textContent = fmt(promo.min_amount) + 'đ';
+      document.getElementById('lblPromoPct').textContent = promo.percent;
+      document.getElementById('tabTopupBtn').textContent = `💳 Nạp tiền QR (🎁 +${promo.percent}%)`;
+    } else {
+      pBanner.classList.add('hidden');
+      document.getElementById('tabTopupBtn').textContent = '💳 Nạp tiền QR (10k/mã)';
+    }
+    [10000, 30000, 50000, 100000].forEach(amt => {
+      const btn = document.getElementById('btnAmt' + (amt / 1000));
+      if (!btn) return;
+      const baseLbl = `${fmt(amt)}đ (${Math.round(amt / pricePerCourse)} mã)`;
+      if (promo.enabled && amt >= promo.min_amount) {
+        const total = amt + Math.floor(amt * promo.percent / 100);
+        btn.textContent = `🎁 ${fmt(amt)}đ (nhận ${Math.round(total / 1000)}k)`;
+      } else {
+        btn.textContent = baseLbl;
+      }
+    });
     updateCost();
   }
 
@@ -889,6 +924,14 @@
     }
     selectQrBank(1);
     document.getElementById('qrAmt').textContent = fmt(data.amount) + 'đ';
+    const bRow = document.getElementById('qrBonusRow');
+    if (data.bonus_amount && data.bonus_amount > 0) {
+      bRow.classList.remove('hidden');
+      document.getElementById('qrBonusAmt').textContent = fmt(data.bonus_amount);
+      document.getElementById('qrTotalCredit').textContent = fmt(data.total_credit);
+    } else {
+      bRow.classList.add('hidden');
+    }
     document.getElementById('qrCode').textContent = data.code;
 
     document.getElementById('paidBanner').classList.add('hidden');
@@ -949,6 +992,9 @@
     document.getElementById('admAccNo2').value = data.config.account_no_2 || '';
     document.getElementById('admAccName2').value = data.config.account_name_2 || '';
     document.getElementById('admPrice').value = data.config.price_per_course;
+    document.getElementById('admPromoEnabled').checked = !!data.config.promo_enabled;
+    document.getElementById('admPromoPercent').value = data.config.promo_percent != null ? data.config.promo_percent : 10;
+    document.getElementById('admPromoMin').value = data.config.promo_min_amount != null ? data.config.promo_min_amount : 50000;
     document.getElementById('admSepayToken').value = data.config.sepay_api_token || '';
     document.getElementById('admMbApiUrl').value = data.config.mb_api_url || '';
     document.getElementById('admSecret').value = data.config.webhook_secret;
@@ -983,6 +1029,9 @@
         account_no_2: document.getElementById('admAccNo2').value,
         account_name_2: document.getElementById('admAccName2').value,
         price_per_course: parseInt(document.getElementById('admPrice').value || '10000', 10),
+        promo_enabled: document.getElementById('admPromoEnabled').checked,
+        promo_percent: parseInt(document.getElementById('admPromoPercent').value || '10', 10),
+        promo_min_amount: parseInt(document.getElementById('admPromoMin').value || '50000', 10),
         sepay_api_token: document.getElementById('admSepayToken').value,
         mb_api_url: document.getElementById('admMbApiUrl').value,
         webhook_secret: document.getElementById('admSecret').value,

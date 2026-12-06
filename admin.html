@@ -123,6 +123,24 @@
         </div>
       </div>
 
+      <div style="font-size:13px;font-weight:700;color:#be185d;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #cbd5e1;">🎁 KHUYẾN MÃI NẠP TIỀN (BẬT / TẮT TÙY Ý)</div>
+      <div style="background:#fdf2f8;border:1px solid #fbcfe8;border-radius:8px;padding:10px 12px;">
+        <label style="display:flex;align-items:center;gap:8px;margin:0 0 10px;cursor:pointer;font-size:14px;color:#9d174d;">
+          <input id="cfgPromoEnabled" type="checkbox" style="width:18px;height:18px;" />
+          <b>BẬT KHUYẾN MÃI NẠP TIỀN</b> (Tự động cộng thêm % tiền thưởng khi khách nạp đạt mốc)
+        </label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+          <div>
+            <label style="margin-top:0">Phần trăm tặng thêm (%)</label>
+            <input id="cfgPromoPercent" type="number" min="1" max="200" value="10" />
+          </div>
+          <div>
+            <label style="margin-top:0">Áp dụng khi nạp từ mức (VNĐ)</label>
+            <input id="cfgPromoMin" type="number" step="10000" value="50000" />
+          </div>
+        </div>
+      </div>
+
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;">
         <div>
           <label>Giá mỗi mã học phần (VNĐ)</label>
@@ -241,6 +259,9 @@
     document.getElementById('cfgAcc2').value = cfg.account_no_2 || '';
     document.getElementById('cfgName2').value = cfg.account_name_2 || '';
     document.getElementById('cfgPrice').value = cfg.price_per_course || 10000;
+    document.getElementById('cfgPromoEnabled').checked = !!cfg.promo_enabled;
+    document.getElementById('cfgPromoPercent').value = cfg.promo_percent != null ? cfg.promo_percent : 10;
+    document.getElementById('cfgPromoMin').value = cfg.promo_min_amount != null ? cfg.promo_min_amount : 50000;
     document.getElementById('cfgSepayToken').value = cfg.sepay_api_token || '';
     document.getElementById('cfgMbApiUrl').value = cfg.mb_api_url || '';
     document.getElementById('cfgSecret').value = cfg.webhook_secret || '';
@@ -315,6 +336,9 @@
       account_no_2: document.getElementById('cfgAcc2').value,
       account_name_2: document.getElementById('cfgName2').value,
       price_per_course: parseInt(document.getElementById('cfgPrice').value || '10000', 10),
+      promo_enabled: document.getElementById('cfgPromoEnabled').checked,
+      promo_percent: parseInt(document.getElementById('cfgPromoPercent').value || '10', 10),
+      promo_min_amount: parseInt(document.getElementById('cfgPromoMin').value || '50000', 10),
       sepay_api_token: document.getElementById('cfgSepayToken').value,
       mb_api_url: document.getElementById('cfgMbApiUrl').value,
       webhook_secret: document.getElementById('cfgSecret').value,
