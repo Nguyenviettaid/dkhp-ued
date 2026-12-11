@@ -88,7 +88,7 @@
       <div id="msg" class="msg"></div>
       <div class="scroll">
         <table>
-          <thead><tr><th>ID</th><th>Tên đăng nhập</th><th>Số dư</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
+          <thead><tr><th>ID</th><th>Tên đăng nhập</th><th>Số dư</th><th>Luồng tối đa</th><th>Trạng thái</th><th>Ngày tạo</th><th>Thao tác</th></tr></thead>
           <tbody id="users"></tbody>
         </table>
       </div>
@@ -181,12 +181,12 @@
       </label>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
         <div>
-          <label style="margin-top:0">Trần tổng luồng toàn máy chủ (mặc định 40)</label>
-          <input id="cfgServerThreads" type="number" min="4" max="100" value="40" />
+          <label style="margin-top:0">Trần tổng luồng toàn máy chủ (khuyên 80 với Playwright)</label>
+          <input id="cfgServerThreads" type="number" min="4" max="100" value="80" />
         </div>
         <div>
-          <label style="margin-top:0">Số luồng tối đa 1 máy khách chạy</label>
-          <input id="cfgUserThreads" type="number" min="1" max="50" value="12" />
+          <label style="margin-top:0">Số luồng tối đa mặc định / 1 máy khách</label>
+          <input id="cfgUserThreads" type="number" min="1" max="100" value="10" />
         </div>
         <div>
           <label style="margin-top:0">Số luồng tối đa / 1 Mã học phần (của khách)</label>
@@ -350,6 +350,7 @@
     document.getElementById('cfgMbApiUrl').value = cfg.mb_api_url || '';
     document.getElementById('cfgSecret').value = cfg.webhook_secret || '';
     document.getElementById('cfgRefund').checked = !!cfg.refund_on_fail;
+    window._defaultUserThreads = cfg.per_user_max_threads || 10;
     window._lastMasterCfg = {master_url: cfg.master_url || '', master_api_key: cfg.master_api_key || ''};
     render();
     document.getElementById('topups').innerHTML = (r.data.topups || []).map(t => `
@@ -362,20 +363,43 @@
     const q = document.getElementById('q').value.trim().toLowerCase();
     const list = USERS.filter(u => !q || u.username.toLowerCase().includes(q));
     document.getElementById('cnt').textContent = USERS.length;
-    document.getElementById('users').innerHTML = list.map(u => `
+    const defTh = window._defaultUserThreads || 10;
+    document.getElementById('users').innerHTML = list.map(u => {
+      const ov = Number(u.max_threads_override || 0);
+      const thBadge = ov > 0
+        ? `<span class="pill wait">Riêng: ${ov} luồng</span>`
+        : `<span style="color:#64748b;font-size:12px;">Mặc định (${defTh})</span>`;
+      return `
       <tr>
         <td>${u.id}</td>
         <td><b>${esc(u.username)}</b> ${u.is_admin ? '<span class="pill ok">ADMIN</span>' : ''}</td>
         <td>${fmt(u.balance)}đ</td>
+        <td>${thBadge}</td>
         <td>${u.banned ? '<span class="pill bad">Đã khóa</span>' : '<span class="pill ok">Hoạt động</span>'}</td>
         <td>${esc(u.created_at)}</td>
-        <td>${u.is_admin ? '' : `<div class="row">
+        <td><div class="row">
+          <button class="btn btn-green" onclick="setUserThreads(${u.id}, '${esc(u.username)}', ${ov})">⚡ Luồng</button>
+          ${u.is_admin ? '' : `
           <button class="btn" onclick="adjust('${esc(u.username)}')">± Số dư</button>
           <button class="btn btn-orange" onclick="resetPw(${u.id}, '${esc(u.username)}')">Đổi MK</button>
           <button class="btn btn-gray" onclick="ban(${u.id}, ${u.banned ? 'false' : 'true'})">${u.banned ? 'Mở khóa' : 'Khóa'}</button>
-          <button class="btn btn-red" onclick="del(${u.id}, '${esc(u.username)}')">Xóa</button>
-        </div>`}</td>
-      </tr>`).join('');
+          <button class="btn btn-red" onclick="del(${u.id}, '${esc(u.username)}')">Xóa</button>`}
+        </div></td>
+      </tr>`;
+    }).join('');
+  }
+
+  async function setUserThreads(id, username, curVal) {
+    const v = prompt(
+      `Nhập số luồng Chrome tối đa cấp RIÊNG cho "${username}" (1 - 100).\nNhập 0 để dùng mức mặc định chung (${window._defaultUserThreads || 10} luồng):`,
+      String(curVal || window._defaultUserThreads || 10)
+    );
+    if (v === null) return;
+    const n = parseInt(v, 10);
+    if (isNaN(n) || n < 0 || n > 100) return flash('Số luồng phải từ 0 đến 100', false);
+    const r = await api(`/api/admin/users/${id}/threads`, 'POST', {max_threads: n});
+    flash(r.ok ? (n > 0 ? `✅ Đã đặt tối đa ${n} luồng riêng cho ${username}` : `✅ Đã đưa ${username} về mức luồng mặc định chung`) : (r.data.detail || 'Lỗi'), r.ok);
+    load();
   }
 
   async function adjust(username) {
