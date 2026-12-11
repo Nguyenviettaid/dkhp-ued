@@ -80,6 +80,35 @@
       <button class="btn" style="background:rgba(255,255,255,0.18);" onclick="load()">🔄 Làm mới</button>
     </div>
 
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px;">
+      <div class="card" style="margin:0;border-left:4px solid #16a34a;">
+        <div style="font-size:12px;color:#64748b;font-weight:600;">💰 DOANH THU HÔM NAY</div>
+        <div style="font-size:22px;font-weight:800;color:#15803d;margin-top:4px;"><span id="stTodayRev">0</span>đ</div>
+      </div>
+      <div class="card" style="margin:0;border-left:4px solid #2563eb;">
+        <div style="font-size:12px;color:#64748b;font-weight:600;">🏦 TỔNG DOANH THU</div>
+        <div style="font-size:22px;font-weight:800;color:#1d4ed8;margin-top:4px;"><span id="stTotalRev">0</span>đ</div>
+      </div>
+      <div class="card" style="margin:0;border-left:4px solid #d97706;">
+        <div style="font-size:12px;color:#64748b;font-weight:600;">⏳ ĐƠN NẠP CHỜ DUYỆT</div>
+        <div style="font-size:22px;font-weight:800;color:#b45309;margin-top:4px;" id="stPendingTopups">0</div>
+      </div>
+      <div class="card" style="margin:0;border-left:4px solid #7c3aed;">
+        <div style="font-size:12px;color:#64748b;font-weight:600;">🚀 ĐANG CHẠY / TỔNG MÔN ĐẬU</div>
+        <div style="font-size:22px;font-weight:800;color:#6d28d9;margin-top:4px;"><span id="stActiveJobs">0</span> / <span id="stTotalOk">0</span></div>
+      </div>
+    </div>
+
+    <div class="card" id="activeJobsCard">
+      <h3 style="margin-top:0">🚀 Phiên ĐKHP đang chạy trực tiếp (<span id="activeJobsCnt">0</span>)</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Mã phiên</th><th>Khách hàng</th><th>MSSV</th><th>Tiến độ đậu</th><th>Bắt đầu</th><th>Hành động</th></tr></thead>
+          <tbody id="activeJobsBody"><tr><td colspan="6" style="color:#64748b;">Hiện không có phiên nào đang chạy.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <h3 style="margin:0">👥 Khách hàng đã đăng ký (<span id="cnt">0</span>)</h3>
@@ -105,7 +134,28 @@
     </div>
 
     <div class="card">
+      <h3 style="margin-top:0">🎟️ Quản lý Mã Quà Tặng (Giftcode kéo khách)</h3>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;margin-bottom:12px;">
+        <div><label style="margin-top:0">Mã Giftcode</label><input id="gcCode" type="text" placeholder="VD: UED10K" style="text-transform:uppercase;" /></div>
+        <div><label style="margin-top:0">Tiền tặng (VNĐ)</label><input id="gcAmt" type="number" step="5000" value="10000" /></div>
+        <div><label style="margin-top:0">Số lượt dùng tối đa</label><input id="gcMax" type="number" min="1" value="20" /></div>
+        <div><button class="btn btn-green" style="width:100%;padding:10px;" onclick="createGiftcode()">+ Tạo Giftcode</button></div>
+      </div>
+      <div id="gcMsg" class="msg"></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Mã Code</th><th>Tiền tặng</th><th>Đã dùng</th><th>Ngày tạo</th><th></th></tr></thead>
+          <tbody id="gcBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
       <h3 style="margin-top:0">⚙️ Cấu hình Ngân hàng VietQR (Chính & Phụ) & Giá dịch vụ</h3>
+      <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;margin-bottom:14px;">
+        <label style="margin-top:0;color:#1e40af;">📣 Thanh thông báo nóng hiển thị trên đầu trang khách (để trống nếu ẩn)</label>
+        <input id="cfgAnnouncement" type="text" placeholder="VD: 🔥 07:00 sáng mai mở cổng ĐKHP HK2 — Nạp từ 50k được tặng +10%!" />
+      </div>
       <div style="font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:6px;">🏦 Ngân hàng CHÍNH (QR 1)</div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
         <div>
@@ -332,9 +382,39 @@
     document.getElementById('poolCpu').textContent = pool.cpu_percent != null ? pool.cpu_percent : '-';
     document.getElementById('poolRam').textContent = pool.free_ram_mb != null ? (pool.free_ram_mb / 1024).toFixed(1) : '-';
     document.getElementById('poolAutoTag').textContent = pool.cpu_paused ? 'ĐANG PHANH HẠ NHIỆT CPU' : (pool.auto_mode === false ? 'THỦ CÔNG' : 'TỰ ĐỘNG 0% LAG');
+    const st = r.data.stats || {};
+    document.getElementById('stTodayRev').textContent = fmt(st.today_revenue || 0);
+    document.getElementById('stTotalRev').textContent = fmt(st.total_revenue || 0);
+    document.getElementById('stPendingTopups').textContent = st.pending_topups || 0;
+    document.getElementById('stActiveJobs').textContent = st.active_jobs_count || 0;
+    document.getElementById('stTotalOk').textContent = st.total_courses_succeeded || 0;
+
+    const aJobs = r.data.active_jobs || [];
+    document.getElementById('activeJobsCnt').textContent = aJobs.length;
+    document.getElementById('activeJobsBody').innerHTML = aJobs.length ? aJobs.map(j => `
+      <tr>
+        <td><code>${esc(j.id)}</code></td>
+        <td><b>${esc(j.username)}</b></td>
+        <td>${esc(j.sv_user)}</td>
+        <td><span class="pill ok">${j.succeeded_count}/${j.course_count} môn</span></td>
+        <td>${esc(j.created_at)}</td>
+        <td><button class="btn btn-red" onclick="stopLiveJob('${esc(j.id)}')">⏹ Dừng khẩn cấp</button></td>
+      </tr>`).join('') : '<tr><td colspan="6" style="color:#64748b;">Hiện không có phiên nào đang chạy.</td></tr>';
+
+    const gcs = r.data.giftcodes || [];
+    document.getElementById('gcBody').innerHTML = gcs.length ? gcs.map(g => `
+      <tr>
+        <td><b>${esc(g.code)}</b></td>
+        <td>+${fmt(g.amount)}đ</td>
+        <td>${g.used_count} / ${g.max_uses} lượt</td>
+        <td>${esc(g.created_at)}</td>
+        <td><button class="btn btn-red" onclick="delGiftcode(${g.id})">Xóa</button></td>
+      </tr>`).join('') : '<tr><td colspan="5" style="color:#64748b;">Chưa có mã Giftcode nào.</td></tr>';
+
     const cfg = r.data.config || {};
     window._maintEnabled = !!cfg.maintenance_mode;
     document.getElementById('maintMsgInput').value = cfg.maintenance_message || 'Hệ thống đang bảo trì nâng cấp. Vui lòng quay lại sau hoặc liên hệ Zalo 0775515159!';
+    document.getElementById('cfgAnnouncement').value = cfg.announcement || '';
     renderMaintBanner();
     document.getElementById('cfgBank').value = cfg.bank_id || '';
     document.getElementById('cfgAcc').value = cfg.account_no || '';
@@ -454,6 +534,7 @@
       server_max_threads: parseInt(document.getElementById('cfgServerThreads').value || '40', 10),
       per_user_max_threads: parseInt(document.getElementById('cfgUserThreads').value || '12', 10),
       max_threads_per_course: parseInt(document.getElementById('cfgMaxTpc').value || '2', 10),
+      announcement: document.getElementById('cfgAnnouncement').value,
       promo_enabled: document.getElementById('cfgPromoEnabled').checked,
       promo_percent: parseInt(document.getElementById('cfgPromoPercent').value || '10', 10),
       promo_min_amount: parseInt(document.getElementById('cfgPromoMin').value || '50000', 10),
@@ -520,6 +601,30 @@
     } else {
       flash(r.data.detail || '❌ Lỗi đổi trạng thái bảo trì', false);
     }
+  }
+
+  async function stopLiveJob(jid) {
+    if (!confirm(`Dừng khẩn cấp phiên chạy ${jid}?`)) return;
+    const r = await api(`/api/jobs/${jid}/stop`, 'POST');
+    flash(r.ok ? `⏹ Đã gửi lệnh dừng phiên ${jid}` : (r.data.detail || 'Lỗi'), r.ok);
+    load();
+  }
+
+  async function createGiftcode() {
+    const code = document.getElementById('gcCode').value.trim().toUpperCase();
+    const amount = parseInt(document.getElementById('gcAmt').value || '10000', 10);
+    const max_uses = parseInt(document.getElementById('gcMax').value || '20', 10);
+    const el = document.getElementById('gcMsg');
+    const r = await api('/api/admin/giftcodes', 'POST', {code, amount, max_uses});
+    el.style.color = r.ok ? '#16a34a' : '#dc2626';
+    el.textContent = r.ok ? `✅ Đã tạo mã Giftcode ${r.data.code}!` : (r.data.detail || 'Lỗi tạo mã');
+    if (r.ok) { document.getElementById('gcCode').value = ''; load(); }
+  }
+
+  async function delGiftcode(gid) {
+    if (!confirm('Xóa mã Giftcode này?')) return;
+    const r = await api(`/api/admin/giftcodes/${gid}`, 'DELETE');
+    if (r.ok) load();
   }
 
   function copyCustLink(btn) {

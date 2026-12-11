@@ -236,6 +236,90 @@
       border-radius: 6px;
       letter-spacing: -0.3px;
     }
+
+    /* Announcement Bar */
+    .announce-bar {
+      background: linear-gradient(90deg, #fef3c7, #fde68a);
+      color: #92400e;
+      border-bottom: 1px solid #f59e0b;
+      padding: 9px 16px;
+      text-align: center;
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    /* Passed Courses Chips */
+    .passed-box {
+      margin-top: 8px;
+      padding: 8px 10px;
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 9px;
+      font-size: 12.5px;
+      color: #166534;
+    }
+    .passed-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .passed-chip {
+      background: #dcfce7;
+      border: 1px solid #86efac;
+      color: #166534;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Scrollable tables on mobile */
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+    /* Dark Mode */
+    [data-theme="dark"] {
+      --bg: #0b1220;
+      --card: #111827;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --border: #1f2937;
+    }
+    [data-theme="dark"] body { background: var(--bg); color: var(--text); }
+    [data-theme="dark"] header { background: linear-gradient(135deg, #0f172a, #1e3a8a); }
+    [data-theme="dark"] label { color: #cbd5e1; }
+    [data-theme="dark"] input[type=text],
+    [data-theme="dark"] input[type=password],
+    [data-theme="dark"] input[type=number],
+    [data-theme="dark"] select,
+    [data-theme="dark"] textarea {
+      background: #0f172a;
+      color: #f1f5f9;
+      border-color: #334155;
+    }
+    [data-theme="dark"] .tab-btn { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+    [data-theme="dark"] .tab-btn:hover { background: #334155; }
+    [data-theme="dark"] .tab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    [data-theme="dark"] .btn-ghost { background: #1e293b; color: #e2e8f0; border: 1px solid #334155; }
+    [data-theme="dark"] th { background: #1e293b; color: #cbd5e1; }
+    [data-theme="dark"] .cost-box { background: #172554; border-color: #1d4ed8; color: #dbeafe; }
+    [data-theme="dark"] .cost-box.lack { background: #450a0a; border-color: #991b1b; color: #fecaca; }
+    [data-theme="dark"] .qr-wrap { background: #0f172a; border-color: #334155; }
+    [data-theme="dark"] code { background: #1e293b; color: #93c5fd; }
+    [data-theme="dark"] .passed-box { background: #052e16; border-color: #166534; color: #86efac; }
+    [data-theme="dark"] .passed-chip { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
+    [data-theme="dark"] .announce-bar { background: linear-gradient(90deg, #451a03, #78350f); color: #fde68a; border-bottom-color: #b45309; }
+    [data-theme="dark"] #robotBox { background: #0f172a !important; border-color: #334155 !important; }
+    [data-theme="dark"] #robotLabel { color: #e2e8f0 !important; }
+
+    /* Mobile Responsive Polish */
+    @media (max-width: 640px) {
+      header { padding: 12px 14px; }
+      .brand h1 { font-size: 15.5px; }
+      .sec-tag { display: none; }
+      .container { margin: 12px auto; padding: 0 10px; }
+      .card { padding: 14px; border-radius: 12px; }
+      .tabs { gap: 6px; }
+      .tab-btn { padding: 8px 11px; font-size: 13px; flex: 1 1 auto; text-align: center; }
+      .zalo-float { right: 12px; bottom: 12px; padding: 9px 13px; font-size: 13px; }
+      .log-box { height: 240px; font-size: 12px; }
+    }
   </style>
 </head>
 <body>
@@ -248,13 +332,18 @@
       <span class="zalo-badge-icon">Zalo</span> Hỗ trợ: 0775515159
     </a>
   </div>
-  <div id="userBar" class="user-bar hidden">
-    <span class="badge">👤 <span id="lblUser">-</span></span>
-    <span class="badge badge-money">💰 Số dư: <span id="lblBalance">0</span>đ</span>
-    <button class="btn btn-outline btn-sm" onclick="switchTab('topup')">+ Nạp tiền QR</button>
-    <button class="btn btn-outline btn-sm" onclick="logout()">Đăng xuất</button>
+  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+    <button id="btnThemeToggle" type="button" class="btn btn-outline btn-sm" onclick="toggleTheme()" title="Chuyển chế độ Sáng / Tối">🌙 Tối</button>
+    <div id="userBar" class="user-bar hidden">
+      <span class="badge">👤 <span id="lblUser">-</span></span>
+      <span class="badge badge-money">💰 Số dư: <span id="lblBalance">0</span>đ</span>
+      <button class="btn btn-outline btn-sm" onclick="switchTab('topup')">+ Nạp tiền QR</button>
+      <button class="btn btn-outline btn-sm" onclick="logout()">Đăng xuất</button>
+    </div>
   </div>
 </header>
+
+<div id="announcementBar" class="announce-bar hidden"></div>
 
 <div id="adminMaintBar" class="hidden" style="background:#dc2626;color:#fff;text-align:center;padding:8px 14px;font-size:13px;font-weight:700;">
   🚧 CHẾ ĐỘ BẢO TRÌ ĐANG BẬT — Toàn bộ khách hàng đang bị khóa ngoài màn hình bảo trì (chỉ Admin mới vào được trang này).
@@ -328,17 +417,24 @@
       <div class="card">
         <h3 style="margin-top:0">Thông tin đăng ký UED</h3>
         <label>Tài khoản cổng trường (Mã SV)</label>
-        <input id="svUser" type="text" placeholder="Ví dụ: 3200325022" />
+        <input id="svUser" type="text" placeholder="Ví dụ: 3200325022" oninput="saveDraftInputs();renderPassedCourses();" />
         <label>Mật khẩu cổng trường <span style="font-weight:400;color:#16a34a">🔒 Mã hóa RSA-2048 trên trình duyệt, không lưu CSDL</span></label>
         <input id="svPass" type="password" placeholder="Nhập mật khẩu qlht.ued.udn.vn" onkeydown="if(event.key==='Enter')checkStudentInfo()" />
         <button id="btnCheckSv" type="button" class="btn btn-ghost btn-sm" style="margin-top:8px;width:100%;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;" onclick="checkStudentInfo()">🔍 Kết nối qlht.ued.udn.vn/sinhvien kiểm tra thông tin SV (Miễn phí)</button>
         <div id="checkSvMsg" class="msg" style="margin-top:4px;font-size:12.5px;"></div>
 
         <label>Danh sách học phần (<code>MÃ_HP  LỚP_CHÍNH  LỚP_PHỤ...</code>)</label>
-        <textarea id="coursesText" oninput="updateCost()">32031125 25-0101 25-0102
+        <textarea id="coursesText" oninput="updateCost();saveDraftInputs();">32031125 25-0101 25-0102
 32021370</textarea>
         <div style="font-size:12px;color:var(--muted);margin-top:4px;">
-          💡 Nếu lớp chính đã đủ slot hoặc không có nút ĐK, tool tự động chuyển sang lớp phụ kế tiếp.
+          💡 Nếu lớp chính đã đủ slot hoặc không có nút ĐK, tool tự động chuyển sang lớp phụ kế tiếp. Mã đã đậu sẽ <b>tự động xóa khỏi khung</b> & không chạy lại.
+        </div>
+        <div id="passedCoursesBox" class="passed-box hidden">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <span>✅ <b>Đã đậu (tự bỏ qua, không chạy lại):</b></span>
+            <button type="button" class="btn btn-ghost btn-sm" style="padding:2px 8px;font-size:11px;" onclick="clearPassedForSv()">Xóa nhớ</button>
+          </div>
+          <div id="passedChips" class="passed-chips"></div>
         </div>
 
         <div class="row-inline">
@@ -391,9 +487,12 @@
           </div>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px;">
           <h3 style="margin:0">Nhật ký chạy trực tiếp</h3>
-          <span id="jobStatusBadge" class="pill pill-pending hidden">Đang chạy</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button id="btnSoundToggle" type="button" class="btn btn-ghost btn-sm" onclick="toggleSound()" title="Bật/tắt âm thanh báo khi đậu học phần">🔊 Âm báo: BẬT</button>
+            <span id="jobStatusBadge" class="pill pill-pending hidden">Đang chạy</span>
+          </div>
         </div>
         <div id="logBox" class="log-box">Chưa có phiên chạy nào.</div>
 
@@ -451,21 +550,34 @@
       </div>
 
       <div class="card">
+        <div style="margin-bottom:18px;padding:14px;border:1px dashed #a855f7;border-radius:10px;background:rgba(168,85,247,0.06);">
+          <h4 style="margin:0 0 8px;color:#7e22ce;">🎟️ Nhập mã Giftcode nhận tiền miễn phí</h4>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <input id="giftcodeInput" type="text" placeholder="Nhập mã Giftcode (VD: TANSV2026)" style="flex:1;min-width:170px;text-transform:uppercase;" onkeydown="if(event.key==='Enter')redeemGiftcode()" />
+            <button type="button" class="btn btn-primary" onclick="redeemGiftcode()">🎁 Đổi mã</button>
+          </div>
+          <div id="giftcodeMsg" class="msg" style="margin-top:6px;"></div>
+        </div>
+
         <h3 style="margin-top:0">Lịch sử nạp tiền của bạn</h3>
-        <table>
-          <thead><tr><th>Mã GD</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
-          <tbody id="topupTableBody"></tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mã GD</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+            <tbody id="topupTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
     <!-- TAB HISTORY -->
     <div id="tabHistory" class="card hidden">
       <h3 style="margin-top:0">Lịch sử đăng ký học phần</h3>
-      <table>
-        <thead><tr><th>Mã phiên</th><th>Số mã</th><th>Chi phí</th><th>Hoàn tiền</th><th>Kết quả</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
-        <tbody id="historyTableBody"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Mã phiên</th><th>Số mã</th><th>Chi phí</th><th>Hoàn tiền</th><th>Kết quả</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+          <tbody id="historyTableBody"></tbody>
+        </table>
+      </div>
     </div>
 
     <!-- TAB ADMIN -->
@@ -782,11 +894,25 @@
     document.getElementById('authMsg').textContent = '🛡️ Hệ thống đang bảo trì — Chỉ tài khoản Admin mới đăng nhập được.';
   }
 
+  function updateAnnouncementBar(text) {
+    const bar = document.getElementById('announcementBar');
+    if (!bar) return;
+    const msg = (text || '').trim();
+    if (msg) {
+      bar.textContent = '📣 ' + msg;
+      bar.classList.remove('hidden');
+    } else {
+      bar.textContent = '';
+      bar.classList.add('hidden');
+    }
+  }
+
   async function checkMaintenanceStatus() {
     try {
       const res = await fetch('/api/status');
       if (!res.ok) return;
       const st = await res.json();
+      if (st.announcement !== undefined) updateAnnouncementBar(st.announcement);
       if (st.maintenance_mode) {
         if (currentUser && currentUser.is_admin) {
           hideMaintenanceScreen();
@@ -835,6 +961,7 @@
     currentUser = data.user;
     pricePerCourse = data.price_per_course || 10000;
     const promo = data.promo || {enabled: false, percent: 10, min_amount: 50000};
+    if (data.announcement !== undefined) updateAnnouncementBar(data.announcement);
     if (data.maintenance_mode && currentUser.is_admin) {
       hideMaintenanceScreen();
       document.getElementById('adminMaintBar').classList.remove('hidden');
@@ -948,15 +1075,228 @@
     }).join('');
   }
 
+  // === Theme (Dark / Light Mode) ===
+  function applyTheme(theme) {
+    const t = theme === 'dark' ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+    const btn = document.getElementById('btnThemeToggle');
+    if (btn) btn.textContent = t === 'dark' ? '☀️ Sáng' : '🌙 Tối';
+  }
+  function toggleTheme() {
+    const cur = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    const next = cur === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem('dkhp_theme', next); } catch (e) {}
+    applyTheme(next);
+  }
+
+  // === Sound Chime (Web Audio API) ===
+  function isSoundEnabled() {
+    try { return localStorage.getItem('dkhp_sound') !== 'off'; } catch (e) { return true; }
+  }
+  function updateSoundBtn() {
+    const btn = document.getElementById('btnSoundToggle');
+    if (!btn) return;
+    const on = isSoundEnabled();
+    btn.textContent = on ? '🔊 Âm báo: BẬT' : '🔇 Âm báo: TẮT';
+  }
+  function toggleSound() {
+    const next = isSoundEnabled() ? 'off' : 'on';
+    try { localStorage.setItem('dkhp_sound', next); } catch (e) {}
+    updateSoundBtn();
+    if (next === 'on') playSuccessDing();
+  }
+  function playSuccessDing() {
+    if (!isSoundEnabled()) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const now = ctx.currentTime;
+      const playTone = (freq, start, dur) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.exponentialRampToValueAtTime(0.18, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur);
+      };
+      playTone(880, now, 0.16);
+      playTone(1318.5, now + 0.12, 0.28);
+      setTimeout(() => { try { ctx.close(); } catch (e) {} }, 600);
+    } catch (e) {}
+  }
+
+  // === Auto-Save Draft & Passed Courses (Auto-Remove + Never Re-Run) ===
+  let activeJobSvUser = '';
+  let notifiedPassedInJob = new Set();
+
+  function saveDraftInputs() {
+    try {
+      localStorage.setItem('dkhp_draft_svuser', document.getElementById('svUser').value || '');
+      localStorage.setItem('dkhp_draft_courses', document.getElementById('coursesText').value || '');
+    } catch (e) {}
+  }
+  function restoreDraftInputs() {
+    try {
+      const sv = localStorage.getItem('dkhp_draft_svuser');
+      const courses = localStorage.getItem('dkhp_draft_courses');
+      if (sv !== null) document.getElementById('svUser').value = sv;
+      if (courses !== null) document.getElementById('coursesText').value = courses;
+    } catch (e) {}
+    renderPassedCourses();
+  }
+
+  function getPassedCoursesMap() {
+    try {
+      const raw = localStorage.getItem('dkhp_passed_courses');
+      const obj = raw ? JSON.parse(raw) : {};
+      return (obj && typeof obj === 'object') ? obj : {};
+    } catch (e) { return {}; }
+  }
+  function savePassedCoursesMap(map) {
+    try { localStorage.setItem('dkhp_passed_courses', JSON.stringify(map)); } catch (e) {}
+  }
+  function getPassedKey(svUser) {
+    const s = (svUser || '').trim().toLowerCase();
+    return s || '_default';
+  }
+  function getPassedListForSv(svUser) {
+    const map = getPassedCoursesMap();
+    const list = map[getPassedKey(svUser)];
+    return Array.isArray(list) ? list : [];
+  }
+  function renderPassedCourses() {
+    const box = document.getElementById('passedCoursesBox');
+    const chips = document.getElementById('passedChips');
+    if (!box || !chips) return;
+    const sv = document.getElementById('svUser').value.trim();
+    const list = getPassedListForSv(sv);
+    if (!list.length) {
+      box.classList.add('hidden');
+      chips.innerHTML = '';
+      return;
+    }
+    box.classList.remove('hidden');
+    chips.innerHTML = list.map(ma => `<span class="passed-chip">✔ ${ma}</span>`).join('');
+  }
+  function clearPassedForSv() {
+    const sv = document.getElementById('svUser').value.trim();
+    const map = getPassedCoursesMap();
+    delete map[getPassedKey(sv)];
+    savePassedCoursesMap(map);
+    renderPassedCourses();
+  }
+  function recordPassedCourse(maHp, svUser) {
+    const code = (maHp || '').trim();
+    if (!code) return;
+    const key = getPassedKey(svUser);
+    const map = getPassedCoursesMap();
+    const arr = Array.isArray(map[key]) ? map[key] : [];
+    if (!arr.includes(code)) {
+      arr.push(code);
+      map[key] = arr;
+      savePassedCoursesMap(map);
+    }
+    renderPassedCourses();
+  }
+  function removePassedCourseFromTextarea(maHp, svUser) {
+    const code = (maHp || '').trim();
+    if (!code) return;
+    recordPassedCourse(code, svUser);
+    const ta = document.getElementById('coursesText');
+    if (!ta) return;
+    const kept = ta.value.split('\n').filter(line => {
+      const first = line.trim().split(/\s+/)[0] || '';
+      return first !== code;
+    });
+    const newVal = kept.join('\n').replace(/^\n+|\n+$/g, '');
+    if (newVal !== ta.value) {
+      ta.value = newVal;
+      saveDraftInputs();
+      updateCost();
+    }
+  }
+
+  async function redeemGiftcode() {
+    const inp = document.getElementById('giftcodeInput');
+    const msgEl = document.getElementById('giftcodeMsg');
+    const code = (inp.value || '').trim().toUpperCase();
+    msgEl.textContent = '';
+    if (!code) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = 'Vui lòng nhập mã Giftcode!';
+      return;
+    }
+    try {
+      const res = await fetch('/api/giftcodes/redeem', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({code})
+      });
+      const d = await res.json();
+      if (!res.ok) {
+        msgEl.className = 'msg err';
+        msgEl.textContent = '❌ ' + (d.detail || 'Mã không hợp lệ');
+        return;
+      }
+      msgEl.className = 'msg ok';
+      msgEl.textContent = `🎉 Đổi mã ${d.code} thành công! Đã cộng +${fmt(d.amount)}đ vào ví.`;
+      inp.value = '';
+      playSuccessDing();
+      await loadMe();
+    } catch (e) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = '❌ Lỗi kết nối máy chủ';
+    }
+  }
+
   async function startJob() {
     const msgEl = document.getElementById('runMsg');
     msgEl.textContent = '';
     const sv_user = document.getElementById('svUser').value.trim();
     const sv_pass_raw = document.getElementById('svPass').value;
-    const courses_text = document.getElementById('coursesText').value;
+
+    // Tự động loại bỏ và xóa khỏi khung những mã HP đã đậu trước đó của Mã SV này
+    const passedSet = new Set(getPassedListForSv(sv_user));
+    const ta = document.getElementById('coursesText');
+    const skippedPassed = [];
+    if (passedSet.size > 0) {
+      const filteredLines = [];
+      for (const line of ta.value.split('\n')) {
+        const first = line.trim().split(/\s+/)[0] || '';
+        if (first && passedSet.has(first)) {
+          if (!skippedPassed.includes(first)) skippedPassed.push(first);
+        } else {
+          filteredLines.push(line);
+        }
+      }
+      if (skippedPassed.length > 0) {
+        ta.value = filteredLines.join('\n').replace(/^\n+|\n+$/g, '');
+        saveDraftInputs();
+        updateCost();
+      }
+    }
+
+    const courses_text = ta.value;
     const max_threads = parseInt(document.getElementById('maxThreads').value || '12', 10);
     const threads_per_course = parseInt(document.getElementById('threadsPerCourse').value || '2', 10);
     requestedCourses = parseCourseList();
+
+    if (requestedCourses.length === 0) {
+      msgEl.className = skippedPassed.length ? 'msg ok' : 'msg err';
+      msgEl.textContent = skippedPassed.length
+        ? `🧹 Đã tự xóa các mã đã đậu trước đó (${skippedPassed.join(', ')}). Không còn mã nào cần chạy!`
+        : 'Vui lòng nhập ít nhất 1 mã học phần!';
+      return;
+    }
+    if (skippedPassed.length > 0) {
+      msgEl.className = 'msg ok';
+      msgEl.textContent = `🧹 Đã tự bỏ qua & xóa mã đã đậu trước đó: ${skippedPassed.join(', ')}`;
+    }
 
     const sv_pass_enc = await encryptSvPassword(sv_pass_raw);
     const payload = {
@@ -980,6 +1320,8 @@
     }
 
     activeJobId = data.job_id;
+    activeJobSvUser = sv_user;
+    notifiedPassedInJob = new Set();
     document.getElementById('btnRun').classList.add('hidden');
     document.getElementById('btnStop').classList.remove('hidden');
     const badge = document.getElementById('jobStatusBadge');
@@ -1065,6 +1407,23 @@
 
     const finished = data.status !== 'RUNNING';
     renderLiveResults(data.succeeded_courses || [], data.result, finished);
+
+    // Khi có mã học phần vừa đậu: tự động xóa khỏi khung nhập, lưu vào bộ nhớ không chạy lại & phát tiếng ting!
+    const passedNow = new Set(data.succeeded_courses || []);
+    if (data.result && Array.isArray(data.result.results)) {
+      for (const r of data.result.results) {
+        if (r && r.ok && r.ma) passedNow.add(r.ma);
+      }
+    }
+    let hasNewPass = false;
+    for (const ma of passedNow) {
+      if (!notifiedPassedInJob.has(ma)) {
+        notifiedPassedInJob.add(ma);
+        removePassedCourseFromTextarea(ma, activeJobSvUser);
+        hasNewPass = true;
+      }
+    }
+    if (hasNewPass) playSuccessDing();
 
     if (finished) {
       clearInterval(jobTimer);
@@ -1307,6 +1666,9 @@
     if (String(v) !== el.value) el.value = v;
   }
 
+  try { applyTheme(localStorage.getItem('dkhp_theme') || 'light'); } catch (e) {}
+  updateSoundBtn();
+  restoreDraftInputs();
   window.addEventListener('focus', () => { if (currentUser) loadMe(); else checkMaintenanceStatus(); });
   setInterval(checkMaintenanceStatus, 8000);
   loadMe();
