@@ -256,6 +256,27 @@
   </div>
 </header>
 
+<div id="adminMaintBar" class="hidden" style="background:#dc2626;color:#fff;text-align:center;padding:8px 14px;font-size:13px;font-weight:700;">
+  🚧 CHẾ ĐỘ BẢO TRÌ ĐANG BẬT — Toàn bộ khách hàng đang bị khóa ngoài màn hình bảo trì (chỉ Admin mới vào được trang này).
+</div>
+
+<div id="maintenanceOverlay" class="hidden" style="position:fixed;inset:0;z-index:9998;background:rgba(15,23,42,0.92);display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;max-width:460px;width:100%;border-radius:16px;padding:28px 24px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.45);">
+    <div style="font-size:52px;line-height:1;">🛠️</div>
+    <h2 style="margin:12px 0 8px;color:#b91c1c;font-size:22px;">HỆ THỐNG ĐANG BẢO TRÌ</h2>
+    <p id="maintOverlayMsg" style="color:#334155;font-size:14.5px;line-height:1.6;margin:0 0 18px;">
+      Hệ thống đang bảo trì nâng cấp. Vui lòng quay lại sau!
+    </p>
+    <a href="https://zalo.me/0775515159" target="_blank" rel="noopener noreferrer" class="btn" style="background:#0068ff;color:#fff;text-decoration:none;padding:10px 20px;border-radius:999px;font-size:14px;">
+      💬 Liên hệ Zalo hỗ trợ: 0775515159
+    </a>
+    <div style="margin-top:16px;padding-top:12px;border-top:1px dashed #e2e8f0;font-size:12px;color:#64748b;">
+      Trang tự động mở lại ngay khi hoàn tất bảo trì.<br/>
+      <a href="#" onclick="event.preventDefault();openAdminLoginFromMaint()" style="color:#475569;text-decoration:underline;display:inline-block;margin-top:6px;">🛡️ Dành cho Admin đăng nhập</a>
+    </div>
+  </div>
+</div>
+
 <div class="container">
   <!-- AUTH VIEW -->
   <div id="authView" class="card auth-box">
@@ -643,18 +664,90 @@
     document.getElementById('authView').classList.remove('hidden');
   }
 
+  let _adminBypassMaintLogin = false;
+
+  function showMaintenanceScreen(msg) {
+    document.getElementById('maintOverlayMsg').textContent = msg || 'Hệ thống đang bảo trì nâng cấp. Vui lòng quay lại sau!';
+    if (!_adminBypassMaintLogin) {
+      document.getElementById('maintenanceOverlay').classList.remove('hidden');
+    }
+  }
+
+  function hideMaintenanceScreen() {
+    document.getElementById('maintenanceOverlay').classList.add('hidden');
+  }
+
+  function openAdminLoginFromMaint() {
+    _adminBypassMaintLogin = true;
+    hideMaintenanceScreen();
+    setAuthMode('login');
+    document.getElementById('authView').classList.remove('hidden');
+    document.getElementById('appView').classList.add('hidden');
+    document.getElementById('authMsg').className = 'msg';
+    document.getElementById('authMsg').style.color = '#b45309';
+    document.getElementById('authMsg').textContent = '🛡️ Hệ thống đang bảo trì — Chỉ tài khoản Admin mới đăng nhập được.';
+  }
+
+  async function checkMaintenanceStatus() {
+    try {
+      const res = await fetch('/api/status');
+      if (!res.ok) return;
+      const st = await res.json();
+      if (st.maintenance_mode) {
+        if (currentUser && currentUser.is_admin) {
+          hideMaintenanceScreen();
+          document.getElementById('adminMaintBar').classList.remove('hidden');
+        } else {
+          document.getElementById('adminMaintBar').classList.add('hidden');
+          if (currentUser && !currentUser.is_admin) {
+            currentUser = null;
+            document.getElementById('userBar').classList.add('hidden');
+            document.getElementById('appView').classList.add('hidden');
+            document.getElementById('authView').classList.remove('hidden');
+          }
+          showMaintenanceScreen(st.maintenance_message);
+        }
+      } else {
+        _adminBypassMaintLogin = false;
+        hideMaintenanceScreen();
+        document.getElementById('adminMaintBar').classList.add('hidden');
+      }
+    } catch (e) {}
+  }
+
   async function loadMe() {
     const res = await fetch('/api/me');
+    if (res.status === 503) {
+      let d = {};
+      try { d = await res.json(); } catch (e) {}
+      currentUser = null;
+      document.getElementById('authView').classList.remove('hidden');
+      document.getElementById('appView').classList.add('hidden');
+      document.getElementById('userBar').classList.add('hidden');
+      if (d.detail && d.detail.toLowerCase().includes('bảo trì')) {
+        _adminBypassMaintLogin = false;
+        showMaintenanceScreen(d.detail);
+      }
+      return;
+    }
     if (!res.ok) {
       document.getElementById('authView').classList.remove('hidden');
       document.getElementById('appView').classList.add('hidden');
       document.getElementById('userBar').classList.add('hidden');
+      checkMaintenanceStatus();
       return;
     }
     const data = await res.json();
     currentUser = data.user;
     pricePerCourse = data.price_per_course || 10000;
     const promo = data.promo || {enabled: false, percent: 10, min_amount: 50000};
+    if (data.maintenance_mode && currentUser.is_admin) {
+      hideMaintenanceScreen();
+      document.getElementById('adminMaintBar').classList.remove('hidden');
+    } else if (!data.maintenance_mode) {
+      hideMaintenanceScreen();
+      document.getElementById('adminMaintBar').classList.add('hidden');
+    }
 
     document.getElementById('authView').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
@@ -1120,7 +1213,8 @@
     if (String(v) !== el.value) el.value = v;
   }
 
-  window.addEventListener('focus', () => { if (currentUser) loadMe(); });
+  window.addEventListener('focus', () => { if (currentUser) loadMe(); else checkMaintenanceStatus(); });
+  setInterval(checkMaintenanceStatus, 8000);
   loadMe();
 </script>
 <a class="zalo-float" href="https://zalo.me/0775515159" target="_blank" rel="noopener noreferrer" title="Nhắn Zalo hỗ trợ: 0775515159">

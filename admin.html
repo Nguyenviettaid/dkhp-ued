@@ -57,6 +57,16 @@
       <button class="btn btn-green" onclick="copyCustLink(this)">📋 Sao chép link gửi khách</button>
     </div>
 
+    <div id="maintCard" class="card" style="background:#f8fafc;border:2px solid #cbd5e1;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+      <div style="flex:1;min-width:260px;">
+        <div id="maintTitle" style="font-size:14px;font-weight:700;color:#0f172a;">🟢 WEB KHÁCH ĐANG MỞ HOẠT ĐỘNG BÌNH THƯỜNG</div>
+        <div style="margin-top:6px;">
+          <input id="maintMsgInput" type="text" placeholder="Thông báo hiển thị cho khách khi bật bảo trì..." style="font-size:13px;padding:7px 10px;" />
+        </div>
+      </div>
+      <button id="btnMaintToggle" class="btn btn-red" style="padding:11px 18px;font-size:14px;" onclick="toggleMaintenance()">🛠️ BẬT BẢO TRÌ WEB KHÁCH</button>
+    </div>
+
     <div class="card" style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
       <div>
         <div style="font-size:12.5px;color:#93c5fd;font-weight:600;">🤖 TỰ ĐỘNG ĐIỀU KHIỂN LUỒNG CHỐNG LAG THỜI GIAN THỰC (<span id="poolAutoTag">ĐANG BẬT</span>)</div>
@@ -319,6 +329,9 @@
     document.getElementById('poolRam').textContent = pool.free_ram_mb != null ? (pool.free_ram_mb / 1024).toFixed(1) : '-';
     document.getElementById('poolAutoTag').textContent = pool.cpu_paused ? 'ĐANG PHANH HẠ NHIỆT CPU' : (pool.auto_mode === false ? 'THỦ CÔNG' : 'TỰ ĐỘNG 0% LAG');
     const cfg = r.data.config || {};
+    window._maintEnabled = !!cfg.maintenance_mode;
+    document.getElementById('maintMsgInput').value = cfg.maintenance_message || 'Hệ thống đang bảo trì nâng cấp. Vui lòng quay lại sau hoặc liên hệ Zalo 0775515159!';
+    renderMaintBanner();
     document.getElementById('cfgBank').value = cfg.bank_id || '';
     document.getElementById('cfgAcc').value = cfg.account_no || '';
     document.getElementById('cfgName').value = cfg.account_name || '';
@@ -440,6 +453,41 @@
     } else {
       el.style.color = '#dc2626';
       el.textContent = '❌ ' + (r.data.detail || 'Không kết nối được API MB Bank');
+    }
+  }
+
+  function renderMaintBanner() {
+    const on = !!window._maintEnabled;
+    const card = document.getElementById('maintCard');
+    const title = document.getElementById('maintTitle');
+    const btn = document.getElementById('btnMaintToggle');
+    if (on) {
+      card.style.background = '#fef2f2';
+      card.style.borderColor = '#ef4444';
+      title.style.color = '#991b1b';
+      title.textContent = '🚧 ĐANG BẢO TRÌ — TOÀN BỘ WEB KHÁCH ĐÃ BỊ KHÓA (CHỈ ADMIN VÀO ĐƯỢC!)';
+      btn.className = 'btn btn-green';
+      btn.textContent = '✅ TẮT BẢO TRÌ (MỞ LẠI WEB)';
+    } else {
+      card.style.background = '#f8fafc';
+      card.style.borderColor = '#cbd5e1';
+      title.style.color = '#166534';
+      title.textContent = '🟢 WEB KHÁCH ĐANG MỞ HOẠT ĐỘNG BÌNH THƯỜNG';
+      btn.className = 'btn btn-red';
+      btn.textContent = '🛠️ BẬT BẢO TRÌ WEB KHÁCH';
+    }
+  }
+
+  async function toggleMaintenance() {
+    const nextState = !window._maintEnabled;
+    const msg = document.getElementById('maintMsgInput').value.trim();
+    const r = await api('/api/admin/maintenance', 'POST', {enabled: nextState, message: msg});
+    if (r.ok) {
+      window._maintEnabled = !!r.data.maintenance_mode;
+      renderMaintBanner();
+      flash(window._maintEnabled ? '🚧 Đã BẬT bảo trì! Khách hàng không thể vào web nữa (chỉ Admin vào được).' : '✅ Đã TẮT bảo trì! Khách hàng có thể vào web bình thường.', true);
+    } else {
+      flash(r.data.detail || '❌ Lỗi đổi trạng thái bảo trì', false);
     }
   }
 
