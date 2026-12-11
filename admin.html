@@ -208,6 +208,10 @@
           <label>Webhook Secret (nếu dùng thêm Webhook đẩy)</label>
           <input id="cfgSecret" type="text" placeholder="Tùy chọn" />
         </div>
+        <div>
+          <label>🔄 GitHub Token (tự đồng bộ link sang mạng khác 24/24)</label>
+          <input id="cfgGithubToken" type="password" placeholder="ghp_... (tùy chọn, dán 1 lần dùng mãi)" />
+        </div>
       </div>
       <label style="display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;">
         <input id="cfgRefund" type="checkbox" style="width:auto;" />
@@ -348,6 +352,7 @@
     document.getElementById('cfgPromoMin').value = cfg.promo_min_amount != null ? cfg.promo_min_amount : 50000;
     document.getElementById('cfgSepayToken').value = cfg.sepay_api_token || '';
     document.getElementById('cfgMbApiUrl').value = cfg.mb_api_url || '';
+    document.getElementById('cfgGithubToken').value = cfg.github_token || '';
     document.getElementById('cfgSecret').value = cfg.webhook_secret || '';
     document.getElementById('cfgRefund').checked = !!cfg.refund_on_fail;
     window._defaultUserThreads = cfg.per_user_max_threads || 10;
@@ -453,6 +458,7 @@
       promo_min_amount: parseInt(document.getElementById('cfgPromoMin').value || '50000', 10),
       sepay_api_token: document.getElementById('cfgSepayToken').value,
       mb_api_url: document.getElementById('cfgMbApiUrl').value,
+      github_token: document.getElementById('cfgGithubToken').value,
       webhook_secret: document.getElementById('cfgSecret').value,
       refund_on_fail: document.getElementById('cfgRefund').checked,
       master_url: m.master_url || '',
