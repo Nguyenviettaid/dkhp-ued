@@ -366,7 +366,7 @@
 
   function render() {
     const q = document.getElementById('q').value.trim().toLowerCase();
-    const list = USERS.filter(u => !q || u.username.toLowerCase().includes(q));
+    const list = USERS.filter(u => !q || u.username.toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q));
     document.getElementById('cnt').textContent = USERS.length;
     const defTh = window._defaultUserThreads || 10;
     document.getElementById('users').innerHTML = list.map(u => {
@@ -374,10 +374,11 @@
       const thBadge = ov > 0
         ? `<span class="pill wait">Riêng: ${ov} luồng</span>`
         : `<span style="color:#64748b;font-size:12px;">Mặc định (${defTh})</span>`;
+      const emailHtml = u.email ? `<div style="font-size:11.5px;color:#64748b;">📧 ${esc(u.email)}</div>` : '';
       return `
       <tr>
         <td>${u.id}</td>
-        <td><b>${esc(u.username)}</b> ${u.is_admin ? '<span class="pill ok">ADMIN</span>' : ''}</td>
+        <td><b>${esc(u.username)}</b> ${u.is_admin ? '<span class="pill ok">ADMIN</span>' : ''}${emailHtml}</td>
         <td>${fmt(u.balance)}đ</td>
         <td>${thBadge}</td>
         <td>${u.banned ? '<span class="pill bad">Đã khóa</span>' : '<span class="pill ok">Hoạt động</span>'}</td>

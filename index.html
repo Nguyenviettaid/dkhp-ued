@@ -286,8 +286,26 @@
     </div>
     <label>Tên đăng nhập</label>
     <input id="authUser" type="text" placeholder="Ví dụ: baolinh123" />
+    <div id="regEmailWrap" class="hidden">
+      <label>Gmail của bạn</label>
+      <input id="authEmail" type="email" placeholder="Ví dụ: baolinh@gmail.com" />
+    </div>
     <label>Mật khẩu</label>
     <input id="authPass" type="password" placeholder="Tối thiểu 4 ký tự" />
+    <div id="regConfirmWrap" class="hidden">
+      <label>Nhập lại mật khẩu</label>
+      <input id="authPassConfirm" type="password" placeholder="Nhập lại đúng mật khẩu ở trên" />
+      <div id="robotBox" style="margin-top:12px;padding:11px 14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;" onclick="toggleNotRobot()">
+        <label style="display:flex;align-items:center;gap:10px;margin:0;cursor:pointer;font-size:14px;font-weight:600;color:#1e293b;" onclick="event.stopPropagation()">
+          <input id="chkNotRobot" type="checkbox" style="width:20px;height:20px;cursor:pointer;accent-color:#16a34a;" onchange="onRobotCheckboxChange()" />
+          <span id="robotLabel">Tôi không phải người máy</span>
+        </label>
+        <div style="text-align:right;line-height:1.15;">
+          <div style="font-size:16px;">🛡️</div>
+          <div style="font-size:10px;color:#64748b;font-weight:600;">Anti-Bot</div>
+        </div>
+      </div>
+    </div>
     <button id="btnAuthSubmit" class="btn btn-primary btn-full" onclick="submitAuth()">Đăng nhập</button>
     <div id="authMsg" class="msg"></div>
     <p style="font-size:12px;color:var(--muted);margin-top:12px;">
@@ -627,12 +645,60 @@
     }
   }
 
+  let _captchaToken = '';
+
+  function resetCaptchaBox() {
+    _captchaToken = '';
+    const chk = document.getElementById('chkNotRobot');
+    const lbl = document.getElementById('robotLabel');
+    const box = document.getElementById('robotBox');
+    if (chk) chk.checked = false;
+    if (lbl) { lbl.textContent = 'Tôi không phải người máy'; lbl.style.color = '#1e293b'; }
+    if (box) { box.style.borderColor = '#cbd5e1'; box.style.background = '#f8fafc'; }
+  }
+
+  function toggleNotRobot() {
+    const chk = document.getElementById('chkNotRobot');
+    chk.checked = !chk.checked;
+    onRobotCheckboxChange();
+  }
+
+  async function onRobotCheckboxChange() {
+    const chk = document.getElementById('chkNotRobot');
+    const lbl = document.getElementById('robotLabel');
+    const box = document.getElementById('robotBox');
+    if (!chk.checked) {
+      resetCaptchaBox();
+      return;
+    }
+    lbl.textContent = '⏳ Đang xác minh...';
+    lbl.style.color = '#2563eb';
+    try {
+      const res = await fetch('/api/captcha/token');
+      const d = await res.json();
+      if (res.ok && d.captcha_token) {
+        _captchaToken = d.captcha_token;
+        lbl.textContent = '✔ Đã xác minh không phải người máy';
+        lbl.style.color = '#15803d';
+        box.style.borderColor = '#86efac';
+        box.style.background = '#f0fdf4';
+      } else {
+        resetCaptchaBox();
+      }
+    } catch (e) {
+      resetCaptchaBox();
+    }
+  }
+
   function setAuthMode(mode) {
     authMode = mode;
     document.getElementById('btnAuthLogin').classList.toggle('active', mode === 'login');
     document.getElementById('btnAuthReg').classList.toggle('active', mode === 'register');
+    document.getElementById('regEmailWrap').classList.toggle('hidden', mode !== 'register');
+    document.getElementById('regConfirmWrap').classList.toggle('hidden', mode !== 'register');
     document.getElementById('btnAuthSubmit').textContent = mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản';
     document.getElementById('authMsg').textContent = '';
+    resetCaptchaBox();
   }
 
   async function submitAuth() {
@@ -640,15 +706,38 @@
     const password = document.getElementById('authPass').value;
     const msgEl = document.getElementById('authMsg');
     msgEl.textContent = '';
+    let payload = {username, password};
+    if (authMode === 'register') {
+      const email = document.getElementById('authEmail').value.trim();
+      const confirm_password = document.getElementById('authPassConfirm').value;
+      const not_robot = document.getElementById('chkNotRobot').checked;
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        msgEl.className = 'msg err';
+        msgEl.textContent = 'Vui lòng nhập Gmail hợp lệ (VD: tenban@gmail.com)';
+        return;
+      }
+      if (password !== confirm_password) {
+        msgEl.className = 'msg err';
+        msgEl.textContent = 'Mật khẩu nhập lại không khớp!';
+        return;
+      }
+      if (!not_robot || !_captchaToken) {
+        msgEl.className = 'msg err';
+        msgEl.textContent = 'Vui lòng tích chọn ô "Tôi không phải người máy"!';
+        return;
+      }
+      payload = {username, email, password, confirm_password, not_robot: true, captcha_token: _captchaToken};
+    }
     const url = authMode === 'login' ? '/api/login' : '/api/register';
     const res = await fetch(url, {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({username, password})
+      body: JSON.stringify(payload)
     });
     const data = await res.json();
     if (!res.ok) {
       msgEl.className = 'msg err';
       msgEl.textContent = data.detail || 'Lỗi đăng nhập';
+      if (authMode === 'register') resetCaptchaBox();
       return;
     }
     await loadMe();
