@@ -689,12 +689,13 @@
         </div>
 
         <div class="card">
-          <h3 style="margin-top:0">💰 Cộng / Trừ số dư nhanh</h3>
+          <h3 style="margin-top:0">💰 Cộng / Trừ / Xóa số dư nhanh</h3>
           <label>Tên đăng nhập người dùng</label>
           <input id="adjUser" type="text" placeholder="Ví dụ: baolinh123" />
           <label>Số tiền cộng (hoặc âm để trừ)</label>
           <input id="adjAmount" type="number" value="50000" />
           <button class="btn btn-success btn-full" onclick="adjustBalance()">Cập nhật số dư</button>
+          <button class="btn btn-danger btn-full" style="margin-top:8px;" onclick="clearUserBalance()">🧹 Xóa toàn bộ số dư về 0đ</button>
           <div id="adjMsg" class="msg"></div>
         </div>
       </div>
@@ -1772,6 +1773,31 @@
     if (res.ok) {
       msgEl.className = 'msg ok';
       msgEl.textContent = '✅ Số dư mới: ' + fmt(data.new_balance) + 'đ';
+      loadMe();
+    } else {
+      msgEl.className = 'msg err';
+      msgEl.textContent = data.detail || 'Lỗi';
+    }
+  }
+
+  async function clearUserBalance() {
+    const msgEl = document.getElementById('adjMsg');
+    msgEl.textContent = '';
+    const username = document.getElementById('adjUser').value.trim();
+    if (!username) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = 'Vui lòng nhập tên đăng nhập cần xóa số dư!';
+      return;
+    }
+    if (!confirm(`Xóa TẤT CẢ số dư của tài khoản "${username}" về 0đ?`)) return;
+    const res = await fetch('/api/admin/clear-balance', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username})
+    });
+    const data = await res.json();
+    if (res.ok) {
+      msgEl.className = 'msg ok';
+      msgEl.textContent = `🧹 Đã xóa toàn bộ số dư của ${data.username} (${fmt(data.old_balance)}đ → 0đ)!`;
       loadMe();
     } else {
       msgEl.className = 'msg err';

@@ -465,11 +465,12 @@
         <td>${esc(u.created_at)}</td>
         <td><div class="row">
           <button class="btn btn-green" onclick="setUserThreads(${u.id}, '${esc(u.username)}', ${ov})">⚡ Luồng</button>
-          ${u.is_admin ? '' : `
           <button class="btn" onclick="adjust('${esc(u.username)}')">± Số dư</button>
+          <button class="btn btn-red" onclick="clearBalance(${u.id}, '${esc(u.username)}', ${Number(u.balance || 0)})" title="Xóa toàn bộ số dư về 0đ">🧹 Xóa số dư</button>
+          ${u.is_admin ? '' : `
           <button class="btn btn-orange" onclick="resetPw(${u.id}, '${esc(u.username)}')">Đổi MK</button>
           <button class="btn btn-gray" onclick="ban(${u.id}, ${u.banned ? 'false' : 'true'})">${u.banned ? 'Mở khóa' : 'Khóa'}</button>
-          <button class="btn btn-red" onclick="del(${u.id}, '${esc(u.username)}')">Xóa</button>`}
+          <button class="btn btn-red" onclick="del(${u.id}, '${esc(u.username)}')">Xóa TK</button>`}
         </div></td>
       </tr>`;
     }).join('');
@@ -495,6 +496,13 @@
     if (isNaN(amount)) return flash('Số tiền không hợp lệ', false);
     const r = await api('/api/admin/adjust-balance', 'POST', {username, amount});
     flash(r.ok ? `✅ Số dư mới của ${username}: ${fmt(r.data.new_balance)}đ` : (r.data.detail || 'Lỗi'), r.ok);
+    load();
+  }
+
+  async function clearBalance(id, username, curBal) {
+    if (!confirm(`Xóa TẤT CẢ số dư (${fmt(curBal)}đ) của tài khoản "${username}" về 0đ?`)) return;
+    const r = await api(`/api/admin/users/${id}/clear-balance`, 'POST');
+    flash(r.ok ? `🧹 Đã xóa toàn bộ số dư của ${username} (từ ${fmt(r.data.old_balance)}đ → 0đ)!` : (r.data.detail || 'Lỗi'), r.ok);
     load();
   }
   async function resetPw(id, username) {
