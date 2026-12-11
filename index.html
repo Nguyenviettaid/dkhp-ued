@@ -582,9 +582,60 @@
 
     <!-- TAB ADMIN -->
     <div id="tabAdmin" class="hidden">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px;">
+        <div class="card" style="margin:0;border-left:4px solid #16a34a;">
+          <div style="font-size:12px;color:var(--muted);font-weight:600;">💰 DOANH THU HÔM NAY</div>
+          <div style="font-size:21px;font-weight:800;color:#15803d;margin-top:4px;"><span id="admStTodayRev">0</span>đ</div>
+        </div>
+        <div class="card" style="margin:0;border-left:4px solid #2563eb;">
+          <div style="font-size:12px;color:var(--muted);font-weight:600;">🏦 TỔNG DOANH THU</div>
+          <div style="font-size:21px;font-weight:800;color:#1d4ed8;margin-top:4px;"><span id="admStTotalRev">0</span>đ</div>
+        </div>
+        <div class="card" style="margin:0;border-left:4px solid #d97706;">
+          <div style="font-size:12px;color:var(--muted);font-weight:600;">⏳ ĐƠN NẠP CHỜ DUYỆT</div>
+          <div style="font-size:21px;font-weight:800;color:#b45309;margin-top:4px;" id="admStPendingTopups">0</div>
+        </div>
+        <div class="card" style="margin:0;border-left:4px solid #7c3aed;">
+          <div style="font-size:12px;color:var(--muted);font-weight:600;">🚀 ĐANG CHẠY / MÔN ĐẬU</div>
+          <div style="font-size:21px;font-weight:800;color:#6d28d9;margin-top:4px;"><span id="admStActiveJobs">0</span> / <span id="admStTotalOk">0</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0">🎟️ Quản lý Mã Quà Tặng (Giftcode)</h3>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="loadAdmin()">🔄 Làm mới</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
+          <div><label style="margin-top:0">Mã Giftcode</label><input id="admGcCode" type="text" placeholder="VD: UED10K" style="text-transform:uppercase;" /></div>
+          <div><label style="margin-top:0">Tiền tặng (VNĐ)</label><input id="admGcAmt" type="number" step="5000" value="10000" /></div>
+          <div><label style="margin-top:0">Số lượt dùng tối đa</label><input id="admGcMax" type="number" min="1" value="20" /></div>
+          <div><button type="button" class="btn btn-success" style="width:100%;padding:10px;" onclick="admCreateGiftcode()">+ Tạo Giftcode</button></div>
+        </div>
+        <div id="admGcMsg" class="msg"></div>
+        <div class="table-wrap" style="margin-top:8px;">
+          <table>
+            <thead><tr><th>Mã Code</th><th>Tiền tặng</th><th>Đã dùng</th><th>Ngày tạo</th><th></th></tr></thead>
+            <tbody id="admGcBody"><tr><td colspan="5" style="color:var(--muted);">Chưa có mã Giftcode nào.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">🚀 Phiên ĐKHP đang chạy trực tiếp (<span id="admActiveJobsCnt">0</span>)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mã phiên</th><th>Khách hàng</th><th>MSSV</th><th>Tiến độ đậu</th><th>Bắt đầu</th><th>Hành động</th></tr></thead>
+            <tbody id="admActiveJobsBody"><tr><td colspan="6" style="color:var(--muted);">Hiện không có phiên nào đang chạy.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <h3 style="margin-top:0">⚙️ Cấu hình VietQR, Giá & Máy chủ</h3>
+          <label>📣 Thanh thông báo nóng đầu trang khách (để trống nếu ẩn)</label>
+          <input id="admAnnouncement" type="text" placeholder="VD: 🔥 07:00 mở cổng ĐKHP — Nhập mã UED10K nhận 10k!" />
           <label>Mã ngân hàng chính (MB, VCB, TCB, ACB, BIDV...)</label>
           <input id="admBankId" type="text" />
           <label>Số tài khoản nhận tiền chính</label>
@@ -1559,6 +1610,38 @@
     const res = await fetch('/api/admin/overview');
     if (!res.ok) return;
     const data = await res.json();
+    const st = data.stats || {};
+    document.getElementById('admStTodayRev').textContent = fmt(st.today_revenue || 0);
+    document.getElementById('admStTotalRev').textContent = fmt(st.total_revenue || 0);
+    document.getElementById('admStPendingTopups').textContent = st.pending_topups || 0;
+    document.getElementById('admStActiveJobs').textContent = st.active_jobs_count || 0;
+    document.getElementById('admStTotalOk').textContent = st.total_courses_succeeded || 0;
+
+    const aJobs = data.active_jobs || [];
+    document.getElementById('admActiveJobsCnt').textContent = aJobs.length;
+    document.getElementById('admActiveJobsBody').innerHTML = aJobs.length ? aJobs.map(j => `
+      <tr>
+        <td><code>${j.id}</code></td>
+        <td><b>${j.username || '-'}</b></td>
+        <td>${j.sv_user || '-'}</td>
+        <td><b style="color:#16a34a;">${j.succeeded_count || 0}/${j.course_count || 0}</b></td>
+        <td>${j.created_at || ''}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="admStopJob('${j.id}')">⏹ Dừng</button></td>
+      </tr>
+    `).join('') : '<tr><td colspan="6" style="color:var(--muted);">Hiện không có phiên nào đang chạy.</td></tr>';
+
+    const gcs = data.giftcodes || [];
+    document.getElementById('admGcBody').innerHTML = gcs.length ? gcs.map(g => `
+      <tr>
+        <td><b style="color:#7e22ce;font-family:Consolas,monospace;">${g.code}</b></td>
+        <td><b>${fmt(g.amount)}đ</b></td>
+        <td>${g.used_count} / ${g.max_uses}</td>
+        <td>${g.created_at || ''}</td>
+        <td><button class="btn btn-danger btn-sm" onclick="admDeleteGiftcode(${g.id})">Xóa</button></td>
+      </tr>
+    `).join('') : '<tr><td colspan="5" style="color:var(--muted);">Chưa có mã Giftcode nào.</td></tr>';
+
+    document.getElementById('admAnnouncement').value = data.config.announcement || '';
     document.getElementById('admBankId').value = data.config.bank_id;
     document.getElementById('admAccNo').value = data.config.account_no;
     document.getElementById('admAccName').value = data.config.account_name;
@@ -1593,12 +1676,52 @@
     `).join('');
   }
 
+  async function admCreateGiftcode() {
+    const msgEl = document.getElementById('admGcMsg');
+    msgEl.textContent = '';
+    const code = (document.getElementById('admGcCode').value || '').trim().toUpperCase();
+    const amount = parseInt(document.getElementById('admGcAmt').value || '0', 10);
+    const max_uses = parseInt(document.getElementById('admGcMax').value || '1', 10);
+    if (!code || amount <= 0 || max_uses <= 0) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = 'Vui lòng nhập Mã Code, Tiền tặng > 0 và Số lượt > 0!';
+      return;
+    }
+    const res = await fetch('/api/admin/giftcodes', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({code, amount, max_uses})
+    });
+    const d = await res.json();
+    if (!res.ok) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = '❌ ' + (d.detail || 'Không tạo được Giftcode');
+      return;
+    }
+    msgEl.className = 'msg ok';
+    msgEl.textContent = `✅ Đã tạo mã ${d.code} (+${fmt(d.amount)}đ, tối đa ${d.max_uses} lượt)!`;
+    document.getElementById('admGcCode').value = '';
+    loadAdmin();
+  }
+
+  async function admDeleteGiftcode(gid) {
+    if (!confirm('Xóa mã Giftcode này?')) return;
+    const res = await fetch('/api/admin/giftcodes/' + gid, {method: 'DELETE'});
+    if (res.ok) loadAdmin();
+  }
+
+  async function admStopJob(jid) {
+    if (!confirm('Dừng khẩn cấp phiên chạy ' + jid + '?')) return;
+    const res = await fetch('/api/jobs/' + jid + '/stop', {method: 'POST'});
+    if (res.ok) loadAdmin();
+  }
+
   async function saveAdminConfig() {
     const msgEl = document.getElementById('admCfgMsg');
     msgEl.textContent = '';
     const res = await fetch('/api/admin/config', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
+        announcement: document.getElementById('admAnnouncement').value.trim(),
         bank_id: document.getElementById('admBankId').value,
         account_no: document.getElementById('admAccNo').value,
         account_name: document.getElementById('admAccName').value,
