@@ -423,9 +423,13 @@
         <button id="btnCheckSv" type="button" class="btn btn-ghost btn-sm" style="margin-top:8px;width:100%;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;" onclick="checkStudentInfo()">🔍 Kết nối qlht.ued.udn.vn/sinhvien kiểm tra thông tin SV (Miễn phí)</button>
         <div id="checkSvMsg" class="msg" style="margin-top:4px;font-size:12.5px;"></div>
 
-        <label>Danh sách học phần (<code>MÃ_HP  LỚP_CHÍNH  LỚP_PHỤ...</code>)</label>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 4px;">
+          <label style="margin:0;">Danh sách học phần (<code>MÃ_HP  LỚP_CHÍNH  LỚP_PHỤ...</code>)</label>
+          <button type="button" class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:12px;" onclick="normalizeCoursesText()" title="Tự lọc bỏ ký tự thừa, gộp mã trùng và bỏ mã đã đậu">✨ Lọc & Chuẩn hóa</button>
+        </div>
         <textarea id="coursesText" oninput="updateCost();saveDraftInputs();">32031125 25-0101 25-0102
 32021370</textarea>
+        <div id="normMsg" class="msg" style="margin-top:4px;font-size:12px;"></div>
         <div style="font-size:12px;color:var(--muted);margin-top:4px;">
           💡 Nếu lớp chính đã đủ slot hoặc không có nút ĐK, tool tự động chuyển sang lớp phụ kế tiếp. Mã đã đậu sẽ <b>tự động xóa khỏi khung</b> & không chạy lại.
         </div>
@@ -512,6 +516,7 @@
         <div id="promoBanner" class="hidden" style="background:linear-gradient(135deg,#fdf2f8,#fce7f3);border:1px solid #f9a8d4;color:#9d174d;padding:10px 14px;border-radius:10px;font-size:13.5px;font-weight:700;margin-bottom:10px;">
           🎁 KHUYẾN MÃI ĐANG BẬT: Nạp từ <span id="lblPromoMin">50,000đ</span> được tặng thêm +<span id="lblPromoPct">10</span>% vào ví!
         </div>
+        <div id="vipBanner" class="hidden" style="background:linear-gradient(135deg,#fefce8,#fef08a);border:1px solid #facc15;color:#854d0e;padding:9px 13px;border-radius:10px;font-size:13px;font-weight:700;margin-bottom:10px;"></div>
         <p style="font-size:13px;color:var(--muted)">
           Phí dịch vụ: <b id="lblPriceInfo">10,000đ</b> / 1 mã học phần. Bạn cần nạp đủ số dư trước khi chạy.
         </p>
@@ -570,13 +575,28 @@
     </div>
 
     <!-- TAB HISTORY -->
-    <div id="tabHistory" class="card hidden">
-      <h3 style="margin-top:0">Lịch sử đăng ký học phần</h3>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Mã phiên</th><th>Số mã</th><th>Chi phí</th><th>Hoàn tiền</th><th>Kết quả</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
-          <tbody id="historyTableBody"></tbody>
-        </table>
+    <div id="tabHistory" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0">📋 Sao kê biến động số dư ví</h3>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="loadHistory()">🔄 Làm mới</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Biến động</th><th>Số dư sau GD</th><th>Nội dung giao dịch</th><th>Thời gian</th></tr></thead>
+            <tbody id="walletLogBody"><tr><td colspan="4" style="color:var(--muted);">Chưa có giao dịch nào.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">📜 Lịch sử đăng ký học phần</h3>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Mã phiên</th><th>Số mã</th><th>Chi phí</th><th>Hoàn tiền</th><th>Kết quả</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+            <tbody id="historyTableBody"></tbody>
+          </table>
+        </div>
       </div>
     </div>
 
@@ -1025,9 +1045,25 @@
     document.getElementById('authView').classList.add('hidden');
     document.getElementById('appView').classList.remove('hidden');
     document.getElementById('userBar').classList.remove('hidden');
-    document.getElementById('lblUser').textContent = currentUser.username + (currentUser.is_admin ? ' (Admin)' : '');
+    document.getElementById('lblUser').textContent = currentUser.username + (currentUser.is_vip ? ' 👑VIP' : '') + (currentUser.is_admin ? ' (Admin)' : '');
     document.getElementById('lblBalance').textContent = fmt(currentUser.balance);
-    document.getElementById('lblPriceInfo').textContent = fmt(pricePerCourse) + 'đ';
+    document.getElementById('lblPriceInfo').textContent = fmt(pricePerCourse) + 'đ' + (currentUser.is_vip ? ' (Giá ưu đãi 👑 VIP)' : '');
+    const vBanner = document.getElementById('vipBanner');
+    if (vBanner) {
+      const vipP = data.vip_price_per_course || 8000;
+      const vipT = data.vip_threshold || 0;
+      const totTop = data.total_topup || 0;
+      if (currentUser.is_vip) {
+        vBanner.classList.remove('hidden');
+        vBanner.textContent = `👑 Bạn đang là Khách VIP — Được giảm giá chỉ còn ${fmt(vipP)}đ / 1 mã học phần!`;
+      } else if (vipT > 0) {
+        const remain = Math.max(0, vipT - totTop);
+        vBanner.classList.remove('hidden');
+        vBanner.textContent = `👑 Nạp tích lũy thêm ${fmt(remain)}đ (mốc ${fmt(vipT)}đ) để tự động lên VIP — Giảm giá còn ${fmt(vipP)}đ/mã!`;
+      } else {
+        vBanner.classList.add('hidden');
+      }
+    }
     document.getElementById('tabAdminBtn').classList.toggle('hidden', !currentUser.is_admin);
     const uCap = Math.max(1, parseInt(data.per_user_max_threads || 10, 10));
     window._serverUserThreadCap = uCap;
@@ -1272,6 +1308,47 @@
       saveDraftInputs();
       updateCost();
     }
+  }
+
+  function normalizeCoursesText() {
+    const ta = document.getElementById('coursesText');
+    const msgEl = document.getElementById('normMsg');
+    const sv = document.getElementById('svUser').value.trim();
+    const passedSet = new Set(getPassedListForSv(sv));
+    const lines = (ta.value || '').split(/\r?\n/);
+    const map = new Map();
+    let dupCount = 0;
+    let passedSkipped = 0;
+    for (const raw of lines) {
+      const cleaned = raw.replace(/[|,;•*]+/g, ' ').replace(/\t+/g, ' ').trim();
+      if (!cleaned) continue;
+      const tokens = cleaned.split(/\s+/).filter(Boolean);
+      const maIdx = tokens.findIndex(t => /^\d{6,10}$/.test(t));
+      const ma = maIdx >= 0 ? tokens[maIdx] : tokens[0];
+      if (!ma || !/^[A-Za-z0-9_-]{4,16}$/.test(ma)) continue;
+      if (passedSet.has(ma)) { passedSkipped++; continue; }
+      const rest = (maIdx >= 0 ? tokens.slice(maIdx + 1) : tokens.slice(1))
+        .filter(t => /^[A-Za-z0-9-]{2,14}$/.test(t));
+      if (map.has(ma)) {
+        dupCount++;
+        const existing = map.get(ma);
+        for (const r of rest) { if (!existing.includes(r)) existing.push(r); }
+      } else {
+        map.set(ma, [...new Set(rest)]);
+      }
+    }
+    const out = [];
+    for (const [ma, nhoms] of map.entries()) {
+      out.push(nhoms.length ? `${ma} ${nhoms.join(' ')}` : ma);
+    }
+    ta.value = out.join('\n');
+    saveDraftInputs();
+    updateCost();
+    const notes = [];
+    if (dupCount > 0) notes.push(`gộp ${dupCount} dòng trùng`);
+    if (passedSkipped > 0) notes.push(`bỏ ${passedSkipped} mã đã đậu`);
+    msgEl.className = 'msg ok';
+    msgEl.textContent = `✨ Đã chuẩn hóa còn ${out.length} mã học phần` + (notes.length ? ` (${notes.join(', ')})` : ' gọn đẹp!');
   }
 
   async function redeemGiftcode() {
@@ -1591,9 +1668,27 @@
   }
 
   async function loadHistory() {
-    const res = await fetch('/api/jobs');
-    if (!res.ok) return;
-    const data = await res.json();
+    const [resJobs, resLogs] = await Promise.all([
+      fetch('/api/jobs'),
+      fetch('/api/wallet-logs')
+    ]);
+    if (resLogs.ok) {
+      const ld = await resLogs.json();
+      const logs = ld.logs || [];
+      document.getElementById('walletLogBody').innerHTML = logs.length ? logs.map(x => {
+        const isPlus = Number(x.amount) >= 0;
+        const amtStr = (isPlus ? '+' : '') + fmt(x.amount) + 'đ';
+        return `
+          <tr>
+            <td><b style="color:${isPlus ? '#16a34a' : '#dc2626'};">${amtStr}</b></td>
+            <td><b>${fmt(x.balance_after)}đ</b></td>
+            <td>${x.reason}</td>
+            <td>${x.created_at}</td>
+          </tr>`;
+      }).join('') : '<tr><td colspan="4" style="color:var(--muted);">Chưa có giao dịch biến động số dư nào.</td></tr>';
+    }
+    if (!resJobs.ok) return;
+    const data = await resJobs.json();
     document.getElementById('historyTableBody').innerHTML = data.jobs.map(j => `
       <tr>
         <td><code>${j.id}</code></td>

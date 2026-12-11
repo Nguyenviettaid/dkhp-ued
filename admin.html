@@ -99,6 +99,14 @@
       </div>
     </div>
 
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <h3 style="margin:0">📊 Biểu đồ doanh thu 7 ngày gần nhất</h3>
+        <span style="font-size:12px;color:#64748b;">Tổng 7 ngày: <b id="rev7dTotal" style="color:#15803d;">0đ</b></span>
+      </div>
+      <div id="revChart" style="display:flex;align-items:flex-end;gap:10px;height:150px;padding:12px 6px 4px;border-bottom:1px solid #e2e8f0;"></div>
+    </div>
+
     <div class="card" id="activeJobsCard">
       <h3 style="margin-top:0">🚀 Phiên ĐKHP đang chạy trực tiếp (<span id="activeJobsCnt">0</span>)</h3>
       <div class="scroll">
@@ -112,7 +120,10 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <h3 style="margin:0">👥 Khách hàng đã đăng ký (<span id="cnt">0</span>)</h3>
-        <input id="q" type="text" placeholder="Tìm tên đăng nhập..." style="max-width:240px" oninput="render()" />
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input id="q" type="text" placeholder="Tìm tên đăng nhập..." style="max-width:220px" oninput="render()" />
+          <button class="btn btn-green" onclick="exportUsersCsv()">📥 Xuất Excel (.csv)</button>
+        </div>
       </div>
       <div id="msg" class="msg"></div>
       <div class="scroll">
@@ -124,7 +135,10 @@
     </div>
 
     <div class="card">
-      <h3 style="margin-top:0">🧾 Đơn nạp tiền gần đây</h3>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0">🧾 Đơn nạp tiền gần đây</h3>
+        <button class="btn btn-green" onclick="exportTopupsCsv()">📥 Xuất Excel (.csv)</button>
+      </div>
       <div class="scroll">
         <table>
           <thead><tr><th>Mã GD</th><th>Tài khoản</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr></thead>
@@ -249,10 +263,18 @@
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;">
         <div>
-          <label>Giá mỗi mã học phần (VNĐ)</label>
+          <label>Giá thường / 1 mã HP (VNĐ)</label>
           <input id="cfgPrice" type="number" value="10000" />
+        </div>
+        <div>
+          <label style="color:#b45309;">👑 Giá ưu đãi VIP / 1 mã HP (VNĐ)</label>
+          <input id="cfgVipPrice" type="number" value="8000" />
+        </div>
+        <div>
+          <label style="color:#b45309;">👑 Mốc nạp tự lên VIP (VNĐ, 0=tắt)</label>
+          <input id="cfgVipThreshold" type="number" step="10000" value="100000" />
         </div>
         <div>
           <label>Webhook Secret (nếu dùng thêm Webhook đẩy)</label>
@@ -427,6 +449,8 @@
     document.getElementById('cfgUserThreads').value = cfg.per_user_max_threads || 12;
     document.getElementById('cfgMaxTpc').value = String(cfg.max_threads_per_course || 2);
     document.getElementById('cfgPrice').value = cfg.price_per_course || 10000;
+    document.getElementById('cfgVipPrice').value = cfg.vip_price_per_course != null ? cfg.vip_price_per_course : 8000;
+    document.getElementById('cfgVipThreshold').value = cfg.vip_threshold != null ? cfg.vip_threshold : 100000;
     document.getElementById('cfgPromoEnabled').checked = !!cfg.promo_enabled;
     document.getElementById('cfgPromoPercent').value = cfg.promo_percent != null ? cfg.promo_percent : 10;
     document.getElementById('cfgPromoMin').value = cfg.promo_min_amount != null ? cfg.promo_min_amount : 50000;
@@ -437,11 +461,60 @@
     document.getElementById('cfgRefund').checked = !!cfg.refund_on_fail;
     window._defaultUserThreads = cfg.per_user_max_threads || 10;
     window._lastMasterCfg = {master_url: cfg.master_url || '', master_api_key: cfg.master_api_key || ''};
+    window._TOPUPS = r.data.topups || [];
+    renderRevChart(r.data.revenue_7d || []);
     render();
-    document.getElementById('topups').innerHTML = (r.data.topups || []).map(t => `
+    document.getElementById('topups').innerHTML = window._TOPUPS.map(t => `
       <tr><td><b>${esc(t.code)}</b></td><td>${esc(t.username)}</td><td>${fmt(t.amount)}đ</td>
       <td><span class="pill ${t.status === 'PAID' ? 'ok' : 'wait'}">${esc(t.status)}</span></td><td>${esc(t.created_at)}</td>
       <td>${t.status === 'PENDING' ? `<button class="btn btn-green" onclick="approve('${esc(t.code)}')">Duyệt & cộng tiền</button>` : ''}</td></tr>`).join('');
+  }
+
+  function renderRevChart(days) {
+    const el = document.getElementById('revChart');
+    if (!el) return;
+    const total = days.reduce((s, d) => s + Number(d.revenue || 0), 0);
+    document.getElementById('rev7dTotal').textContent = fmt(total) + 'đ';
+    const maxVal = Math.max(1, ...days.map(d => Number(d.revenue || 0)));
+    el.innerHTML = days.map(d => {
+      const val = Number(d.revenue || 0);
+      const pct = val > 0 ? Math.max(8, Math.round((val / maxVal) * 100)) : 2;
+      const shortVal = val >= 1000 ? Math.round(val / 1000) + 'k' : (val > 0 ? val + 'đ' : '0');
+      return `
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:34px;">
+          <div style="font-size:11px;font-weight:700;color:${val > 0 ? '#15803d' : '#94a3b8'};margin-bottom:4px;">${shortVal}</div>
+          <div style="width:100%;max-width:46px;height:${pct}%;background:${val > 0 ? 'linear-gradient(180deg,#22c55e,#16a34a)' : '#e2e8f0'};border-radius:6px 6px 0 0;transition:height .3s;" title="${d.date}: ${fmt(val)}đ"></div>
+          <div style="font-size:11px;color:#475569;margin-top:5px;font-weight:600;">${esc(d.label)}</div>
+        </div>`;
+    }).join('');
+  }
+
+  function _downloadCsv(filename, headers, rows) {
+    const q = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const lines = [headers.map(q).join(',')].concat(rows.map(r => r.map(q).join(',')));
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8;'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function exportUsersCsv() {
+    const rows = USERS.map(u => [u.id, u.username, u.balance, u.is_vip ? 'VIP' : 'Thuong', u.banned ? 'Khoa' : 'Hoat dong', u.created_at]);
+    _downloadCsv('khach_hang_dkhp.csv', ['ID', 'Ten dang nhap', 'So du (VND)', 'Hang', 'Trang thai', 'Ngay tao'], rows);
+  }
+
+  function exportTopupsCsv() {
+    const rows = (window._TOPUPS || []).map(t => [t.code, t.username, t.amount, t.received_amount || 0, t.status, t.paid_at || t.created_at]);
+    _downloadCsv('don_nap_tien_dkhp.csv', ['Ma GD', 'Tai khoan', 'So tien tao', 'So tien nhan', 'Trang thai', 'Thoi gian'], rows);
+  }
+
+  async function toggleVip(id, username, nextVip) {
+    const r = await api(`/api/admin/users/${id}/vip`, 'POST', {is_vip: nextVip});
+    flash(r.ok ? (nextVip ? `👑 Đã nâng hạng VIP cho ${username}!` : `Đã hạ hạng thường cho ${username}`) : (r.data.detail || 'Lỗi'), r.ok);
+    load();
   }
 
   function render() {
@@ -458,13 +531,14 @@
       return `
       <tr>
         <td>${u.id}</td>
-        <td><b>${esc(u.username)}</b> ${u.is_admin ? '<span class="pill ok">ADMIN</span>' : ''}${emailHtml}</td>
+        <td><b>${esc(u.username)}</b> ${u.is_admin ? '<span class="pill ok">ADMIN</span>' : ''} ${u.is_vip ? '<span class="pill wait" style="background:#fef08a;color:#854d0e;">👑 VIP</span>' : ''}${emailHtml}</td>
         <td>${fmt(u.balance)}đ</td>
         <td>${thBadge}</td>
         <td>${u.banned ? '<span class="pill bad">Đã khóa</span>' : '<span class="pill ok">Hoạt động</span>'}</td>
         <td>${esc(u.created_at)}</td>
         <td><div class="row">
           <button class="btn btn-green" onclick="setUserThreads(${u.id}, '${esc(u.username)}', ${ov})">⚡ Luồng</button>
+          <button class="btn btn-orange" onclick="toggleVip(${u.id}, '${esc(u.username)}', ${u.is_vip ? 'false' : 'true'})">${u.is_vip ? 'Hạ VIP' : '👑 Lên VIP'}</button>
           <button class="btn" onclick="adjust('${esc(u.username)}')">± Số dư</button>
           <button class="btn btn-red" onclick="clearBalance(${u.id}, '${esc(u.username)}', ${Number(u.balance || 0)})" title="Xóa toàn bộ số dư về 0đ">🧹 Xóa số dư</button>
           ${u.is_admin ? '' : `
@@ -538,6 +612,8 @@
       account_no_2: document.getElementById('cfgAcc2').value,
       account_name_2: document.getElementById('cfgName2').value,
       price_per_course: parseInt(document.getElementById('cfgPrice').value || '10000', 10),
+      vip_price_per_course: parseInt(document.getElementById('cfgVipPrice').value || '8000', 10),
+      vip_threshold: parseInt(document.getElementById('cfgVipThreshold').value || '100000', 10),
       auto_threads: document.getElementById('cfgAutoThreads').checked,
       server_max_threads: parseInt(document.getElementById('cfgServerThreads').value || '40', 10),
       per_user_max_threads: parseInt(document.getElementById('cfgUserThreads').value || '12', 10),
