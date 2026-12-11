@@ -305,8 +305,8 @@
 
         <div class="row-inline">
           <div style="flex:1;min-width:140px;">
-            <label style="margin-top:0">Tổng luồng Chrome (1–30)</label>
-            <input id="maxThreads" type="number" min="1" max="30" value="12" />
+            <label id="lblMaxThreads" style="margin-top:0">Tổng luồng Chrome (tối đa 10)</label>
+            <input id="maxThreads" type="number" min="1" max="10" value="8" oninput="clampMaxThreadsInput()" onchange="clampMaxThreadsInput()" />
           </div>
           <div style="flex:1;min-width:170px;">
             <label style="margin-top:0">Số luồng / 1 mã HP</label>
@@ -449,6 +449,18 @@
           <input id="admAccName2" type="text" placeholder="VD: NGUYEN VIET TAI" />
           <label>Giá mỗi mã học phần (VNĐ)</label>
           <input id="admPrice" type="number" />
+          <div class="row-inline" style="margin-top:6px;">
+            <div style="flex:1"><label style="margin-top:0">Tổng luồng toàn máy chủ</label><input id="admServerThreads" type="number" value="40" /></div>
+            <div style="flex:1"><label style="margin-top:0">Tối đa luồng / 1 khách</label><input id="admUserThreads" type="number" value="12" /></div>
+            <div style="flex:1"><label style="margin-top:0">Luồng / 1 mã HP</label>
+              <select id="admMaxTpc">
+                <option value="1">1 luồng/mã</option>
+                <option value="2" selected>2 luồng/mã</option>
+                <option value="3">3 luồng/mã</option>
+                <option value="4">4 luồng/mã</option>
+              </select>
+            </div>
+          </div>
           <label class="check-label" style="color:#9d174d;font-weight:700;margin-top:10px;">
             <input id="admPromoEnabled" type="checkbox" />
             🎁 Bật khuyến mãi nạp tiền (Tự động tặng thêm % khi đạt mốc)
@@ -651,6 +663,22 @@
     document.getElementById('lblBalance').textContent = fmt(currentUser.balance);
     document.getElementById('lblPriceInfo').textContent = fmt(pricePerCourse) + 'đ';
     document.getElementById('tabAdminBtn').classList.toggle('hidden', !currentUser.is_admin);
+    const uCap = Math.max(1, parseInt(data.per_user_max_threads || 10, 10));
+    window._serverUserThreadCap = uCap;
+    const mtInput = document.getElementById('maxThreads');
+    mtInput.max = uCap;
+    const curVal = parseInt(mtInput.value || String(uCap), 10);
+    if (isNaN(curVal) || curVal > uCap || curVal < 1) {
+      mtInput.value = uCap;
+    }
+    document.getElementById('lblMaxThreads').textContent = uCap === 1 ? 'Tổng luồng Chrome (tối đa 1)' : `Tổng luồng Chrome (1–${uCap})`;
+
+    const tpcCap = Math.max(1, Math.min(4, parseInt(data.max_threads_per_course || 2, 10)));
+    const tpcSel = document.getElementById('threadsPerCourse');
+    const prevTpc = Math.min(tpcCap, Math.max(1, parseInt(tpcSel.value || String(tpcCap), 10) || tpcCap));
+    tpcSel.innerHTML = [1, 2, 3, 4].filter(n => n <= tpcCap).map(n =>
+      `<option value="${n}" ${n === prevTpc ? 'selected' : ''}>${n} luồng / mã HP${n === tpcCap ? ' (tối đa)' : ''}</option>`
+    ).join('');
 
     const pBanner = document.getElementById('promoBanner');
     if (promo.enabled) {
@@ -992,6 +1020,9 @@
     document.getElementById('admAccNo2').value = data.config.account_no_2 || '';
     document.getElementById('admAccName2').value = data.config.account_name_2 || '';
     document.getElementById('admPrice').value = data.config.price_per_course;
+    document.getElementById('admServerThreads').value = data.config.server_max_threads || 40;
+    document.getElementById('admUserThreads').value = data.config.per_user_max_threads || 12;
+    document.getElementById('admMaxTpc').value = String(data.config.max_threads_per_course || 2);
     document.getElementById('admPromoEnabled').checked = !!data.config.promo_enabled;
     document.getElementById('admPromoPercent').value = data.config.promo_percent != null ? data.config.promo_percent : 10;
     document.getElementById('admPromoMin').value = data.config.promo_min_amount != null ? data.config.promo_min_amount : 50000;
@@ -1029,6 +1060,9 @@
         account_no_2: document.getElementById('admAccNo2').value,
         account_name_2: document.getElementById('admAccName2').value,
         price_per_course: parseInt(document.getElementById('admPrice').value || '10000', 10),
+        server_max_threads: parseInt(document.getElementById('admServerThreads').value || '40', 10),
+        per_user_max_threads: parseInt(document.getElementById('admUserThreads').value || '12', 10),
+        max_threads_per_course: parseInt(document.getElementById('admMaxTpc').value || '2', 10),
         promo_enabled: document.getElementById('admPromoEnabled').checked,
         promo_percent: parseInt(document.getElementById('admPromoPercent').value || '10', 10),
         promo_min_amount: parseInt(document.getElementById('admPromoMin').value || '50000', 10),
@@ -1076,6 +1110,17 @@
     }
   }
 
+  function clampMaxThreadsInput() {
+    const cap = window._serverUserThreadCap || 10;
+    const el = document.getElementById('maxThreads');
+    if (el.value === '') return;
+    let v = parseInt(el.value, 10);
+    if (isNaN(v) || v < 1) v = 1;
+    if (v > cap) v = cap;
+    if (String(v) !== el.value) el.value = v;
+  }
+
+  window.addEventListener('focus', () => { if (currentUser) loadMe(); });
   loadMe();
 </script>
 <a class="zalo-float" href="https://zalo.me/0775515159" target="_blank" rel="noopener noreferrer" title="Nhắn Zalo hỗ trợ: 0775515159">

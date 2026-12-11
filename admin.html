@@ -47,6 +47,29 @@
   </div>
 
   <div id="main" class="hidden">
+    <div class="card" style="background:#f0fdf4;border:1px solid #86efac;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div style="flex:1;min-width:260px;">
+        <div style="font-size:13px;font-weight:700;color:#166534;">🟢 TRẠNG THÁI MÁY CHỦ 24/24: <span id="tunStatus">ĐANG KẾT NỐI...</span></div>
+        <div style="font-size:13px;color:#15803d;margin-top:4px;word-break:break-all;">
+          🌐 <b>Link gửi khách hàng:</b> <a id="tunCustLink" href="#" target="_blank" style="color:#1d4ed8;font-weight:700;">Đang lấy link HTTPS...</a>
+        </div>
+      </div>
+      <button class="btn btn-green" onclick="copyCustLink(this)">📋 Sao chép link gửi khách</button>
+    </div>
+
+    <div class="card" style="background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">
+      <div>
+        <div style="font-size:12.5px;color:#93c5fd;font-weight:600;">🤖 TỰ ĐỘNG ĐIỀU KHIỂN LUỒNG CHỐNG LAG THỜI GIAN THỰC (<span id="poolAutoTag">ĐANG BẬT</span>)</div>
+        <div style="font-size:15.5px;font-weight:700;margin-top:4px;">
+          Đang chạy: <span id="poolActive" style="color:#4ade80;">0</span> / <span id="poolLimit">38</span> luồng Chrome
+          &nbsp;•&nbsp; Hàng đợi: <span id="poolWaiting" style="color:#facc15;">0</span>
+          &nbsp;•&nbsp; CPU: <span id="poolCpu" style="color:#38bdf8;">-</span>%
+          &nbsp;•&nbsp; RAM trống: <span id="poolRam" style="color:#a7f3d0;">-</span> GB
+        </div>
+      </div>
+      <button class="btn" style="background:rgba(255,255,255,0.18);" onclick="load()">🔄 Làm mới</button>
+    </div>
+
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
         <h3 style="margin:0">👥 Khách hàng đã đăng ký (<span id="cnt">0</span>)</h3>
@@ -138,6 +161,31 @@
             <label style="margin-top:0">Áp dụng khi nạp từ mức (VNĐ)</label>
             <input id="cfgPromoMin" type="number" step="10000" value="50000" />
           </div>
+        </div>
+      </div>
+
+      <div style="font-size:13px;font-weight:700;color:#1e40af;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #cbd5e1;">🤖 TỰ ĐỘNG ĐIỀU KHIỂN & CÂN BẰNG LUỒNG CHỐNG LAG MÁY CHỦ</div>
+      <label style="display:flex;align-items:center;gap:8px;margin:0 0 10px;cursor:pointer;font-size:13.5px;color:#1e3a8a;">
+        <input id="cfgAutoThreads" type="checkbox" checked style="width:18px;height:18px;" />
+        <b>Tự động đo CPU & RAM mỗi giây để tính toán luồng không bao giờ lag máy</b> (tự phanh khi CPU &gt; 78% hoặc RAM trống &lt; 4GB)
+      </label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
+        <div>
+          <label style="margin-top:0">Trần tổng luồng toàn máy chủ (mặc định 40)</label>
+          <input id="cfgServerThreads" type="number" min="4" max="100" value="40" />
+        </div>
+        <div>
+          <label style="margin-top:0">Số luồng tối đa 1 máy khách chạy</label>
+          <input id="cfgUserThreads" type="number" min="1" max="50" value="12" />
+        </div>
+        <div>
+          <label style="margin-top:0">Số luồng tối đa / 1 Mã học phần (của khách)</label>
+          <select id="cfgMaxTpc" style="width:100%;padding:10px 12px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px;background:#fff;">
+            <option value="1">Tối đa 1 luồng / 1 mã HP</option>
+            <option value="2" selected>Tối đa 2 luồng / 1 mã HP</option>
+            <option value="3">Tối đa 3 luồng / 1 mã HP</option>
+            <option value="4">Tối đa 4 luồng / 1 mã HP</option>
+          </select>
         </div>
       </div>
 
@@ -251,6 +299,25 @@
     document.getElementById('main').classList.remove('hidden');
     document.getElementById('btnOut').classList.remove('hidden');
     USERS = r.data.users || [];
+    const tun = r.data.tunnel || {};
+    document.getElementById('tunStatus').textContent = tun.tunnel_url ? 'ONLINE 24/24 (TỰ PHỤC HỒI)' : (tun.detail || tun.status || 'CHẠY NỘI BỘ');
+    const cLinkEl = document.getElementById('tunCustLink');
+    if (tun.customer_url) {
+      cLinkEl.textContent = tun.customer_url;
+      cLinkEl.href = tun.customer_url;
+    } else {
+      cLinkEl.textContent = 'Đang tạo link HTTPS (bấm Làm mới sau 3 giây)...';
+      cLinkEl.href = '#';
+    }
+    window._currentCustLink = tun.customer_url || 'https://nguyenviettaid.github.io/dkhp-ued/';
+
+    const pool = r.data.pool || {active: 0, waiting: 0, limit: 38};
+    document.getElementById('poolActive').textContent = pool.active || 0;
+    document.getElementById('poolWaiting').textContent = pool.waiting || 0;
+    document.getElementById('poolLimit').textContent = pool.limit || 38;
+    document.getElementById('poolCpu').textContent = pool.cpu_percent != null ? pool.cpu_percent : '-';
+    document.getElementById('poolRam').textContent = pool.free_ram_mb != null ? (pool.free_ram_mb / 1024).toFixed(1) : '-';
+    document.getElementById('poolAutoTag').textContent = pool.cpu_paused ? 'ĐANG PHANH HẠ NHIỆT CPU' : (pool.auto_mode === false ? 'THỦ CÔNG' : 'TỰ ĐỘNG 0% LAG');
     const cfg = r.data.config || {};
     document.getElementById('cfgBank').value = cfg.bank_id || '';
     document.getElementById('cfgAcc').value = cfg.account_no || '';
@@ -258,6 +325,10 @@
     document.getElementById('cfgBank2').value = cfg.bank_id_2 || '';
     document.getElementById('cfgAcc2').value = cfg.account_no_2 || '';
     document.getElementById('cfgName2').value = cfg.account_name_2 || '';
+    document.getElementById('cfgAutoThreads').checked = cfg.auto_threads !== false;
+    document.getElementById('cfgServerThreads').value = cfg.server_max_threads || 40;
+    document.getElementById('cfgUserThreads').value = cfg.per_user_max_threads || 12;
+    document.getElementById('cfgMaxTpc').value = String(cfg.max_threads_per_course || 2);
     document.getElementById('cfgPrice').value = cfg.price_per_course || 10000;
     document.getElementById('cfgPromoEnabled').checked = !!cfg.promo_enabled;
     document.getElementById('cfgPromoPercent').value = cfg.promo_percent != null ? cfg.promo_percent : 10;
@@ -336,6 +407,10 @@
       account_no_2: document.getElementById('cfgAcc2').value,
       account_name_2: document.getElementById('cfgName2').value,
       price_per_course: parseInt(document.getElementById('cfgPrice').value || '10000', 10),
+      auto_threads: document.getElementById('cfgAutoThreads').checked,
+      server_max_threads: parseInt(document.getElementById('cfgServerThreads').value || '40', 10),
+      per_user_max_threads: parseInt(document.getElementById('cfgUserThreads').value || '12', 10),
+      max_threads_per_course: parseInt(document.getElementById('cfgMaxTpc').value || '2', 10),
       promo_enabled: document.getElementById('cfgPromoEnabled').checked,
       promo_percent: parseInt(document.getElementById('cfgPromoPercent').value || '10', 10),
       promo_min_amount: parseInt(document.getElementById('cfgPromoMin').value || '50000', 10),
@@ -366,6 +441,14 @@
       el.style.color = '#dc2626';
       el.textContent = '❌ ' + (r.data.detail || 'Không kết nối được API MB Bank');
     }
+  }
+
+  function copyCustLink(btn) {
+    const txt = window._currentCustLink || 'https://nguyenviettaid.github.io/dkhp-ued/';
+    if (navigator.clipboard) navigator.clipboard.writeText(txt);
+    const old = btn.textContent;
+    btn.textContent = '✔ Đã sao chép link khách!';
+    setTimeout(() => btn.textContent = old, 1500);
   }
 
   if (localStorage.getItem('dkhp_admin_token')) load();
