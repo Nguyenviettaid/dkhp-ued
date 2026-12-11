@@ -287,15 +287,8 @@
       </div>
       <label>Tên đăng nhập</label>
       <input id="authUser" type="text" placeholder="Ví dụ: baolinh123" />
-      <div id="regEmailWrap" class="hidden">
-        <label>Gmail của bạn</label>
-        <input id="authEmail" type="email" placeholder="Ví dụ: baolinh@gmail.com" />
-      </div>
       <label>Mật khẩu</label>
       <input id="authPass" type="password" placeholder="Tối thiểu 4 ký tự" onkeydown="if(event.key==='Enter')submitAuth()" />
-      <div id="forgotLinkWrap" style="text-align:right;margin-top:6px;">
-        <a href="#" onclick="event.preventDefault();openForgotView()" style="font-size:12.5px;color:#2563eb;font-weight:600;text-decoration:none;">Quên mật khẩu?</a>
-      </div>
       <div id="regConfirmWrap" class="hidden">
         <label>Nhập lại mật khẩu</label>
         <input id="authPassConfirm" type="password" placeholder="Nhập lại đúng mật khẩu ở trên" />
@@ -312,30 +305,6 @@
       </div>
       <button id="btnAuthSubmit" class="btn btn-primary btn-full" onclick="submitAuth()">Đăng nhập</button>
       <div id="authMsg" class="msg"></div>
-    </div>
-
-    <div id="forgotForm" class="hidden">
-      <h3 style="margin:0 0 8px;">🔑 Quên mật khẩu (Gửi OTP về Gmail)</h3>
-      <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">
-        Nhập <b>Tên đăng nhập</b> hoặc <b>Gmail đã đăng ký</b> để nhận mã OTP 6 số đặt lại mật khẩu.
-      </p>
-      <label>Tên đăng nhập hoặc Gmail</label>
-      <input id="fpIdent" type="text" placeholder="VD: baolinh123 hoặc baolinh@gmail.com" />
-      <button id="btnSendOtp" type="button" class="btn btn-primary btn-full" onclick="sendForgotOtp()">📧 Gửi mã OTP về Gmail</button>
-
-      <div id="fpResetStep" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;">
-        <label>Mã OTP 6 số (kiểm tra hộp thư Gmail / Spam)</label>
-        <input id="fpOtp" type="text" maxlength="6" placeholder="Nhập 6 số OTP..." />
-        <label>Mật khẩu mới</label>
-        <input id="fpNewPass" type="password" placeholder="Tối thiểu 4 ký tự" />
-        <label>Nhập lại mật khẩu mới</label>
-        <input id="fpConfirmPass" type="password" placeholder="Nhập lại mật khẩu mới" />
-        <button id="btnResetPw" type="button" class="btn btn-success btn-full" onclick="submitForgotReset()">✅ Xác nhận đổi mật khẩu</button>
-      </div>
-      <div id="fpMsg" class="msg"></div>
-      <div style="margin-top:12px;text-align:center;">
-        <a href="#" onclick="event.preventDefault();closeForgotView()" style="font-size:13px;color:#475569;font-weight:600;text-decoration:none;">← Quay lại Đăng nhập</a>
-      </div>
     </div>
 
     <p style="font-size:12px;color:var(--muted);margin-top:12px;">
@@ -737,94 +706,10 @@
     authMode = mode;
     document.getElementById('btnAuthLogin').classList.toggle('active', mode === 'login');
     document.getElementById('btnAuthReg').classList.toggle('active', mode === 'register');
-    document.getElementById('regEmailWrap').classList.toggle('hidden', mode !== 'register');
     document.getElementById('regConfirmWrap').classList.toggle('hidden', mode !== 'register');
-    document.getElementById('forgotLinkWrap').classList.toggle('hidden', mode !== 'login');
     document.getElementById('btnAuthSubmit').textContent = mode === 'login' ? 'Đăng nhập' : 'Tạo tài khoản';
     document.getElementById('authMsg').textContent = '';
     resetCaptchaBox();
-  }
-
-  function openForgotView() {
-    document.getElementById('authMainForm').classList.add('hidden');
-    document.getElementById('forgotForm').classList.remove('hidden');
-    document.getElementById('fpMsg').textContent = '';
-    const u = document.getElementById('authUser').value.trim();
-    if (u && !document.getElementById('fpIdent').value) document.getElementById('fpIdent').value = u;
-  }
-
-  function closeForgotView() {
-    document.getElementById('forgotForm').classList.add('hidden');
-    document.getElementById('authMainForm').classList.remove('hidden');
-    document.getElementById('fpMsg').textContent = '';
-  }
-
-  async function sendForgotOtp() {
-    const ident = document.getElementById('fpIdent').value.trim();
-    const msgEl = document.getElementById('fpMsg');
-    const btn = document.getElementById('btnSendOtp');
-    if (!ident) {
-      msgEl.className = 'msg err';
-      msgEl.textContent = 'Vui lòng nhập Tên đăng nhập hoặc Gmail đã đăng ký!';
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = '⏳ Đang gửi mã OTP về Gmail...';
-    msgEl.textContent = '';
-    try {
-      const res = await fetch('/api/forgot-password/send-otp', {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({identifier: ident})
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        msgEl.className = 'msg err';
-        msgEl.textContent = data.detail || 'Không gửi được mã OTP';
-        return;
-      }
-      msgEl.className = 'msg ok';
-      msgEl.textContent = data.message || '✅ Đã gửi mã OTP về Gmail của bạn!';
-      document.getElementById('fpResetStep').classList.remove('hidden');
-    } catch (e) {
-      msgEl.className = 'msg err';
-      msgEl.textContent = 'Lỗi kết nối máy chủ';
-    } finally {
-      btn.disabled = false;
-      btn.textContent = '📧 Gửi lại mã OTP';
-    }
-  }
-
-  async function submitForgotReset() {
-    const identifier = document.getElementById('fpIdent').value.trim();
-    const otp = document.getElementById('fpOtp').value.trim();
-    const new_password = document.getElementById('fpNewPass').value;
-    const confirm_password = document.getElementById('fpConfirmPass').value;
-    const msgEl = document.getElementById('fpMsg');
-    if (!otp || otp.length < 6) {
-      msgEl.className = 'msg err';
-      msgEl.textContent = 'Vui lòng nhập đủ 6 chữ số OTP trong Gmail!';
-      return;
-    }
-    if (new_password !== confirm_password) {
-      msgEl.className = 'msg err';
-      msgEl.textContent = 'Mật khẩu mới nhập lại không khớp!';
-      return;
-    }
-    const res = await fetch('/api/forgot-password/reset', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({identifier, otp, new_password, confirm_password})
-    });
-    const data = await res.json();
-    if (!res.ok) {
-      msgEl.className = 'msg err';
-      msgEl.textContent = data.detail || 'Đổi mật khẩu thất bại';
-      return;
-    }
-    document.getElementById('fpResetStep').classList.add('hidden');
-    closeForgotView();
-    const authMsg = document.getElementById('authMsg');
-    authMsg.className = 'msg ok';
-    authMsg.textContent = data.message || '✅ Đổi mật khẩu thành công! Hãy đăng nhập lại.';
   }
 
   async function submitAuth() {
@@ -834,14 +719,8 @@
     msgEl.textContent = '';
     let payload = {username, password};
     if (authMode === 'register') {
-      const email = document.getElementById('authEmail').value.trim();
       const confirm_password = document.getElementById('authPassConfirm').value;
       const not_robot = document.getElementById('chkNotRobot').checked;
-      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        msgEl.className = 'msg err';
-        msgEl.textContent = 'Vui lòng nhập Gmail hợp lệ (VD: tenban@gmail.com)';
-        return;
-      }
       if (password !== confirm_password) {
         msgEl.className = 'msg err';
         msgEl.textContent = 'Mật khẩu nhập lại không khớp!';
@@ -852,7 +731,7 @@
         msgEl.textContent = 'Vui lòng tích chọn ô "Tôi không phải người máy"!';
         return;
       }
-      payload = {username, email, password, confirm_password, not_robot: true, captcha_token: _captchaToken};
+      payload = {username, password, confirm_password, not_robot: true, captcha_token: _captchaToken};
     }
     const url = authMode === 'login' ? '/api/login' : '/api/register';
     const res = await fetch(url, {
