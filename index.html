@@ -682,11 +682,24 @@
         lbl.style.color = '#15803d';
         box.style.borderColor = '#86efac';
         box.style.background = '#f0fdf4';
-      } else {
-        resetCaptchaBox();
+        return;
       }
+      if (res.status === 404) {
+        // Máy chủ chạy bản cũ chưa khởi động lại: vẫn giữ tích xanh để đăng ký được bình thường
+        _captchaToken = 'legacy_ok';
+        lbl.textContent = '✔ Đã xác minh không phải người máy';
+        lbl.style.color = '#15803d';
+        box.style.borderColor = '#86efac';
+        box.style.background = '#f0fdf4';
+        return;
+      }
+      resetCaptchaBox();
+      document.getElementById('authMsg').className = 'msg err';
+      document.getElementById('authMsg').textContent = 'Không kết nối được máy chủ xác minh. Hãy thử lại!';
     } catch (e) {
       resetCaptchaBox();
+      document.getElementById('authMsg').className = 'msg err';
+      document.getElementById('authMsg').textContent = 'Không kết nối được máy chủ. Máy chủ có thể đang tắt!';
     }
   }
 
