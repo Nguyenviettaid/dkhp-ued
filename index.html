@@ -652,7 +652,10 @@
       <div class="card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
           <h3 style="margin:0">🎟️ Quản lý Mã Quà Tặng (Giftcode)</h3>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="loadAdmin()">🔄 Làm mới</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-danger btn-sm" onclick="admResetRevenue()">🧹 Reset doanh thu về 0đ</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="loadAdmin()">🔄 Làm mới</button>
+          </div>
         </div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end;margin-bottom:10px;">
           <div><label style="margin-top:0">Mã Giftcode</label><input id="admGcCode" type="text" placeholder="VD: UED10K" style="text-transform:uppercase;" /></div>
@@ -1922,6 +1925,17 @@
     if (!confirm('Dừng khẩn cấp phiên chạy ' + jid + '?')) return;
     const res = await fetch('/api/jobs/' + jid + '/stop', {method: 'POST'});
     if (res.ok) loadAdmin();
+  }
+
+  async function admResetRevenue() {
+    if (!confirm('Reset TẤT CẢ thống kê doanh thu về 0đ?\n(Số dư ví khách KHÔNG bị mất & hệ thống tự tạo bản Backup trước khi reset)')) return;
+    const res = await fetch('/api/admin/reset-revenue', {method: 'POST'});
+    if (res.ok) {
+      alert('✅ Đã reset toàn bộ doanh thu về 0đ!');
+      loadAdmin();
+    } else {
+      alert('❌ Lỗi reset doanh thu');
+    }
   }
 
   async function saveAdminConfig() {

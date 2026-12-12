@@ -102,7 +102,10 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
         <h3 style="margin:0">📊 Biểu đồ doanh thu 7 ngày gần nhất</h3>
-        <span style="font-size:12px;color:#64748b;">Tổng 7 ngày: <b id="rev7dTotal" style="color:#15803d;">0đ</b></span>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span style="font-size:12px;color:#64748b;">Tổng 7 ngày: <b id="rev7dTotal" style="color:#15803d;">0đ</b></span>
+          <button class="btn btn-red" onclick="resetRevenue()" title="Đưa toàn bộ doanh thu về 0đ (không mất số dư khách)">🧹 Reset doanh thu về 0đ</button>
+        </div>
       </div>
       <div id="revChart" style="display:flex;align-items:flex-end;gap:10px;height:150px;padding:12px 6px 4px;border-bottom:1px solid #e2e8f0;"></div>
     </div>
@@ -555,6 +558,17 @@
     msg.style.color = r.ok ? '#16a34a' : '#dc2626';
     msg.textContent = r.ok ? `✅ Đã tạo bản sao lưu ${r.data.name}!` : (r.data.detail || '❌ Lỗi tạo sao lưu');
     if (r.ok) load();
+  }
+
+  async function resetRevenue() {
+    if (!confirm('Reset TẤT CẢ thống kê doanh thu (Hôm nay, Tổng doanh thu, Biểu đồ 7 ngày, Top nạp) về 0đ?\n\n• Số dư ví hiện tại của khách hàng KHÔNG bị mất.\n• Hệ thống tự động tạo 1 bản Backup trước khi reset.')) return;
+    const r = await api('/api/admin/reset-revenue', 'POST');
+    if (r.ok) {
+      flash(`🧹 Đã reset doanh thu về 0đ (xóa ${r.data.deleted || 0} đơn cũ${r.data.backup ? ', đã lưu backup ' + r.data.backup : ''})!`, true);
+      load();
+    } else {
+      flash(r.data.detail || '❌ Lỗi reset doanh thu', false);
+    }
   }
 
   async function downloadBackup(filename) {
