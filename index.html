@@ -338,12 +338,30 @@
       <span class="badge">👤 <span id="lblUser">-</span></span>
       <span class="badge badge-money">💰 Số dư: <span id="lblBalance">0</span>đ</span>
       <button class="btn btn-outline btn-sm" onclick="switchTab('topup')">+ Nạp tiền QR</button>
+      <button class="btn btn-outline btn-sm" onclick="openChangePwModal()">🔑 Đổi MK</button>
       <button class="btn btn-outline btn-sm" onclick="logout()">Đăng xuất</button>
     </div>
   </div>
 </header>
 
 <div id="announcementBar" class="announce-bar hidden"></div>
+
+<div id="changePwModal" class="hidden" style="position:fixed;inset:0;z-index:9997;background:rgba(15,23,42,0.72);display:flex;align-items:center;justify-content:center;padding:16px;" onclick="if(event.target===this)closeChangePwModal()">
+  <div class="card" style="max-width:400px;width:100%;margin:0;box-shadow:0 20px 45px rgba(0,0,0,0.35);">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h3 style="margin:0;">🔑 Đổi mật khẩu tài khoản</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeChangePwModal()">✕</button>
+    </div>
+    <label>Mật khẩu hiện tại</label>
+    <input id="cpOldPw" type="password" placeholder="Nhập mật khẩu đang dùng" />
+    <label>Mật khẩu mới (tối thiểu 4 ký tự)</label>
+    <input id="cpNewPw" type="password" placeholder="Nhập mật khẩu mới" />
+    <label>Nhập lại mật khẩu mới</label>
+    <input id="cpConfirmPw" type="password" placeholder="Nhập lại mật khẩu mới" onkeydown="if(event.key==='Enter')submitChangePw()" />
+    <button type="button" class="btn btn-primary btn-full" onclick="submitChangePw()">💾 Lưu mật khẩu mới</button>
+    <div id="cpMsg" class="msg"></div>
+  </div>
+</div>
 
 <div id="adminMaintBar" class="hidden" style="background:#dc2626;color:#fff;text-align:center;padding:8px 14px;font-size:13px;font-weight:700;">
   🚧 CHẾ ĐỘ BẢO TRÌ ĐANG BẬT — Toàn bộ khách hàng đang bị khóa ngoài màn hình bảo trì (chỉ Admin mới vào được trang này).
@@ -413,7 +431,16 @@
     </div>
 
     <!-- TAB RUN -->
-    <div id="tabRun" class="grid-2">
+    <div id="tabRun">
+      <details class="card" style="padding:12px 16px;margin-bottom:14px;">
+        <summary style="cursor:pointer;font-weight:700;font-size:14px;color:var(--primary);list-style:none;">📖 Hướng dẫn nhanh 3 bước cho sinh viên mới (Bấm để xem / thu gọn)</summary>
+        <div style="margin-top:10px;font-size:13.5px;line-height:1.65;color:var(--text);">
+          <b>Bước 1 — Nạp số dư:</b> Vào tab <b>💳 Nạp tiền QR</b> → Quét mã VietQR (tiền tự động cộng sau 3–5 giây) hoặc nhập mã <b>🎟️ Giftcode</b>.<br/>
+          <b>Bước 2 — Nhập thông tin:</b> Điền <b>Mã SV</b> & <b>Mật khẩu cổng UED</b> (mã hóa RSA-2048, không lưu CSDL). Nhập mỗi dòng 1 môn theo mẫu: <code>MÃ_HP LỚP_CHÍNH LỚP_PHỤ</code> (bấm <b>✨ Lọc & Chuẩn hóa</b> nếu copy từ Word/Zalo).<br/>
+          <b>Bước 3 — Bấm Bắt đầu:</b> Hệ thống tự săn slot song song nhiều luồng. Đậu môn nào sẽ <b>kêu ting! + báo góc màn hình + tự xóa khỏi khung nhập</b>. Nếu nhập sai MK cổng trường sẽ được <b>tự động hoàn tiền 100%</b>!
+        </div>
+      </details>
+      <div class="grid-2">
       <div class="card">
         <h3 style="margin-top:0">Thông tin đăng ký UED</h3>
         <label>Tài khoản cổng trường (Mã SV)</label>
@@ -506,6 +533,7 @@
             <div style="color:#94a3b8;font-size:12.5px;">Chưa có học phần nào đang chạy.</div>
           </div>
         </div>
+      </div>
       </div>
     </div>
 
@@ -1104,6 +1132,82 @@
       }
     });
     updateCost();
+    if (!activeJobId) resumeActiveJobIfAny();
+  }
+
+  function openChangePwModal() {
+    document.getElementById('cpOldPw').value = '';
+    document.getElementById('cpNewPw').value = '';
+    document.getElementById('cpConfirmPw').value = '';
+    document.getElementById('cpMsg').textContent = '';
+    document.getElementById('changePwModal').classList.remove('hidden');
+  }
+  function closeChangePwModal() {
+    document.getElementById('changePwModal').classList.add('hidden');
+  }
+  async function submitChangePw() {
+    const old_password = document.getElementById('cpOldPw').value;
+    const new_password = document.getElementById('cpNewPw').value;
+    const confirm_pw = document.getElementById('cpConfirmPw').value;
+    const msgEl = document.getElementById('cpMsg');
+    msgEl.textContent = '';
+    if (!old_password || new_password.length < 4) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = 'Nhập mật khẩu hiện tại và mật khẩu mới (tối thiểu 4 ký tự)!';
+      return;
+    }
+    if (new_password !== confirm_pw) {
+      msgEl.className = 'msg err';
+      msgEl.textContent = 'Mật khẩu mới nhập lại không khớp!';
+      return;
+    }
+    const res = await fetch('/api/change-password', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({old_password, new_password})
+    });
+    const d = await res.json();
+    if (res.ok) {
+      msgEl.className = 'msg ok';
+      msgEl.textContent = d.message || '✅ Đổi mật khẩu thành công!';
+      setTimeout(closeChangePwModal, 1200);
+    } else {
+      msgEl.className = 'msg err';
+      msgEl.textContent = '❌ ' + (d.detail || 'Đổi mật khẩu thất bại');
+    }
+  }
+
+  function notifyCoursePassed(maList) {
+    try {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      new Notification('🎉 Đậu học phần UED!', {
+        body: 'Đã đăng ký thành công: ' + maList.join(', '),
+      });
+    } catch (e) {}
+  }
+
+  async function resumeActiveJobIfAny() {
+    try {
+      const res = await fetch('/api/jobs/active');
+      if (!res.ok) return;
+      const d = await res.json();
+      if (!d.active || !d.job_id) return;
+      activeJobId = d.job_id;
+      activeJobSvUser = d.sv_user || document.getElementById('svUser').value.trim();
+      if (Array.isArray(d.courses_list) && d.courses_list.length) requestedCourses = d.courses_list;
+      notifiedPassedInJob = new Set(d.succeeded_courses || []);
+      document.getElementById('btnRun').classList.add('hidden');
+      document.getElementById('btnStop').classList.remove('hidden');
+      const badge = document.getElementById('jobStatusBadge');
+      badge.className = 'pill pill-pending';
+      badge.textContent = 'Đang chạy...';
+      badge.classList.remove('hidden');
+      const msgEl = document.getElementById('runMsg');
+      msgEl.className = 'msg ok';
+      msgEl.textContent = `🔄 Đã tự động kết nối lại phiên ${d.job_id} đang chạy!`;
+      pollJob();
+      if (jobTimer) clearInterval(jobTimer);
+      jobTimer = setInterval(pollJob, 1500);
+    } catch (e) {}
   }
 
   function switchTab(name) {
@@ -1451,6 +1555,11 @@
     activeJobId = data.job_id;
     activeJobSvUser = sv_user;
     notifiedPassedInJob = new Set();
+    try {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    } catch (e) {}
     document.getElementById('btnRun').classList.add('hidden');
     document.getElementById('btnStop').classList.remove('hidden');
     const badge = document.getElementById('jobStatusBadge');
@@ -1544,17 +1653,21 @@
         if (r && r.ok && r.ma) passedNow.add(r.ma);
       }
     }
-    let hasNewPass = false;
+    const newlyPassed = [];
     for (const ma of passedNow) {
       if (!notifiedPassedInJob.has(ma)) {
         notifiedPassedInJob.add(ma);
         removePassedCourseFromTextarea(ma, activeJobSvUser);
-        hasNewPass = true;
+        newlyPassed.push(ma);
       }
     }
-    if (hasNewPass) playSuccessDing();
+    if (newlyPassed.length > 0) {
+      playSuccessDing();
+      notifyCoursePassed(newlyPassed);
+    }
 
     if (finished) {
+      activeJobId = null;
       clearInterval(jobTimer);
       jobTimer = null;
       document.getElementById('btnRun').classList.remove('hidden');

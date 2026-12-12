@@ -107,6 +107,16 @@
       <div id="revChart" style="display:flex;align-items:flex-end;gap:10px;height:150px;padding:12px 6px 4px;border-bottom:1px solid #e2e8f0;"></div>
     </div>
 
+    <div class="card">
+      <h3 style="margin-top:0">🏆 Top khách hàng nạp nhiều nhất</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Hạng</th><th>Tài khoản</th><th>Tổng đã nạp</th><th>Số lần nạp</th><th>Số dư hiện tại</th></tr></thead>
+          <tbody id="topSpendersBody"><tr><td colspan="5" style="color:#64748b;">Chưa có dữ liệu nạp tiền.</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
     <div class="card" id="activeJobsCard">
       <h3 style="margin-top:0">🚀 Phiên ĐKHP đang chạy trực tiếp (<span id="activeJobsCnt">0</span>)</h3>
       <div class="scroll">
@@ -137,7 +147,15 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
         <h3 style="margin:0">🧾 Đơn nạp tiền gần đây</h3>
-        <button class="btn btn-green" onclick="exportTopupsCsv()">📥 Xuất Excel (.csv)</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="topupStatusFilter" onchange="renderTopups()" style="padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:13px;background:#fff;">
+            <option value="ALL">Tất cả trạng thái</option>
+            <option value="PENDING">⏳ Chỉ đơn chờ duyệt</option>
+            <option value="PAID">✅ Chỉ đơn đã thanh toán</option>
+          </select>
+          <input id="topupSearch" type="text" placeholder="Tìm mã GD / tên khách..." style="max-width:200px" oninput="renderTopups()" />
+          <button class="btn btn-green" onclick="exportTopupsCsv()">📥 Xuất Excel (.csv)</button>
+        </div>
       </div>
       <div class="scroll">
         <table>
@@ -160,6 +178,20 @@
         <table>
           <thead><tr><th>Mã Code</th><th>Tiền tặng</th><th>Đã dùng</th><th>Ngày tạo</th><th></th></tr></thead>
           <tbody id="gcBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+        <h3 style="margin:0">💾 Quản lý Backup CSDL (<code>backups/</code>)</h3>
+        <button class="btn btn-green" onclick="createBackupNow()">+ Tạo bản sao lưu ngay</button>
+      </div>
+      <div id="bkMsg" class="msg"></div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Tên file sao lưu</th><th>Dung lượng</th><th>Thời gian tạo</th><th>Tải về</th></tr></thead>
+          <tbody id="backupsBody"><tr><td colspan="4" style="color:#64748b;">Chưa có bản sao lưu nào.</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -275,6 +307,10 @@
         <div>
           <label style="color:#b45309;">👑 Mốc nạp tự lên VIP (VNĐ, 0=tắt)</label>
           <input id="cfgVipThreshold" type="number" step="10000" value="100000" />
+        </div>
+        <div>
+          <label style="color:#0f766e;">🛡️ Tối đa tài khoản / 1 IP (chống clone, 0=tắt)</label>
+          <input id="cfgMaxAccIp" type="number" min="0" max="50" value="3" />
         </div>
         <div>
           <label>Webhook Secret (nếu dùng thêm Webhook đẩy)</label>
@@ -451,6 +487,7 @@
     document.getElementById('cfgPrice').value = cfg.price_per_course || 10000;
     document.getElementById('cfgVipPrice').value = cfg.vip_price_per_course != null ? cfg.vip_price_per_course : 8000;
     document.getElementById('cfgVipThreshold').value = cfg.vip_threshold != null ? cfg.vip_threshold : 100000;
+    document.getElementById('cfgMaxAccIp').value = cfg.max_accounts_per_ip != null ? cfg.max_accounts_per_ip : 3;
     document.getElementById('cfgPromoEnabled').checked = !!cfg.promo_enabled;
     document.getElementById('cfgPromoPercent').value = cfg.promo_percent != null ? cfg.promo_percent : 10;
     document.getElementById('cfgPromoMin').value = cfg.promo_min_amount != null ? cfg.promo_min_amount : 50000;
@@ -463,11 +500,81 @@
     window._lastMasterCfg = {master_url: cfg.master_url || '', master_api_key: cfg.master_api_key || ''};
     window._TOPUPS = r.data.topups || [];
     renderRevChart(r.data.revenue_7d || []);
+    renderTopSpenders(r.data.top_spenders || []);
+    renderBackups(r.data.backups || []);
     render();
-    document.getElementById('topups').innerHTML = window._TOPUPS.map(t => `
+    renderTopups();
+  }
+
+  function renderTopups() {
+    const stFilter = (document.getElementById('topupStatusFilter')?.value || 'ALL');
+    const q = (document.getElementById('topupSearch')?.value || '').trim().toLowerCase();
+    const list = (window._TOPUPS || []).filter(t => {
+      if (stFilter !== 'ALL' && t.status !== stFilter) return false;
+      if (q && !(t.code || '').toLowerCase().includes(q) && !(t.username || '').toLowerCase().includes(q)) return false;
+      return true;
+    });
+    document.getElementById('topups').innerHTML = list.length ? list.map(t => `
       <tr><td><b>${esc(t.code)}</b></td><td>${esc(t.username)}</td><td>${fmt(t.amount)}đ</td>
       <td><span class="pill ${t.status === 'PAID' ? 'ok' : 'wait'}">${esc(t.status)}</span></td><td>${esc(t.created_at)}</td>
-      <td>${t.status === 'PENDING' ? `<button class="btn btn-green" onclick="approve('${esc(t.code)}')">Duyệt & cộng tiền</button>` : ''}</td></tr>`).join('');
+      <td>${t.status === 'PENDING' ? `<button class="btn btn-green" onclick="approve('${esc(t.code)}')">Duyệt & cộng tiền</button>` : ''}</td></tr>`).join('')
+      : '<tr><td colspan="6" style="color:#64748b;">Không có đơn nạp nào khớp bộ lọc.</td></tr>';
+  }
+
+  function renderTopSpenders(list) {
+    const el = document.getElementById('topSpendersBody');
+    if (!el) return;
+    const medals = ['🥇', '🥈', '🥉'];
+    el.innerHTML = list.length ? list.map((s, i) => `
+      <tr>
+        <td><b>${medals[i] || ('#' + (i + 1))}</b></td>
+        <td><b>${esc(s.username)}</b> ${s.is_vip ? '<span class="pill wait" style="background:#fef08a;color:#854d0e;">👑 VIP</span>' : ''}</td>
+        <td style="color:#15803d;font-weight:700;">${fmt(s.total_paid)}đ</td>
+        <td>${s.topup_count} lần</td>
+        <td>${fmt(s.balance)}đ</td>
+      </tr>`).join('') : '<tr><td colspan="5" style="color:#64748b;">Chưa có dữ liệu nạp tiền.</td></tr>';
+  }
+
+  function renderBackups(list) {
+    const el = document.getElementById('backupsBody');
+    if (!el) return;
+    el.innerHTML = list.length ? list.map(b => `
+      <tr>
+        <td><code>${esc(b.name)}</code></td>
+        <td>${b.size_kb} KB</td>
+        <td>${esc(b.mtime)}</td>
+        <td><button class="btn" onclick="downloadBackup('${esc(b.name)}')">📥 Tải về</button></td>
+      </tr>`).join('') : '<tr><td colspan="4" style="color:#64748b;">Chưa có bản sao lưu nào.</td></tr>';
+  }
+
+  async function createBackupNow() {
+    const msg = document.getElementById('bkMsg');
+    msg.style.color = '#2563eb';
+    msg.textContent = '⏳ Đang tạo bản sao lưu...';
+    const r = await api('/api/admin/backups/create', 'POST');
+    msg.style.color = r.ok ? '#16a34a' : '#dc2626';
+    msg.textContent = r.ok ? `✅ Đã tạo bản sao lưu ${r.data.name}!` : (r.data.detail || '❌ Lỗi tạo sao lưu');
+    if (r.ok) load();
+  }
+
+  async function downloadBackup(filename) {
+    try {
+      const tok = localStorage.getItem('dkhp_admin_token') || '';
+      const base = _activeBase || 'http://127.0.0.1:8000';
+      const res = await fetch(base + '/api/admin/backups/' + encodeURIComponent(filename), {
+        headers: {'Authorization': 'Bearer ' + tok, 'X-Requested-With': 'DKHP-Client'}
+      });
+      if (!res.ok) return flash('❌ Không tải được file backup', false);
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {
+      flash('❌ Lỗi kết nối khi tải backup', false);
+    }
   }
 
   function renderRevChart(days) {
@@ -528,10 +635,11 @@
         ? `<span class="pill wait">Riêng: ${ov} luồng</span>`
         : `<span style="color:#64748b;font-size:12px;">Mặc định (${defTh})</span>`;
       const emailHtml = u.email ? `<div style="font-size:11.5px;color:#64748b;">📧 ${esc(u.email)}</div>` : '';
+      const ipHtml = u.reg_ip ? `<div style="font-size:11px;color:#94a3b8;">IP: ${esc(u.reg_ip)}</div>` : '';
       return `
       <tr>
         <td>${u.id}</td>
-        <td><b>${esc(u.username)}</b> ${u.is_admin ? '<span class="pill ok">ADMIN</span>' : ''} ${u.is_vip ? '<span class="pill wait" style="background:#fef08a;color:#854d0e;">👑 VIP</span>' : ''}${emailHtml}</td>
+        <td><b>${esc(u.username)}</b> ${u.is_admin ? '<span class="pill ok">ADMIN</span>' : ''} ${u.is_vip ? '<span class="pill wait" style="background:#fef08a;color:#854d0e;">👑 VIP</span>' : ''}${emailHtml}${ipHtml}</td>
         <td>${fmt(u.balance)}đ</td>
         <td>${thBadge}</td>
         <td>${u.banned ? '<span class="pill bad">Đã khóa</span>' : '<span class="pill ok">Hoạt động</span>'}</td>
@@ -614,6 +722,7 @@
       price_per_course: parseInt(document.getElementById('cfgPrice').value || '10000', 10),
       vip_price_per_course: parseInt(document.getElementById('cfgVipPrice').value || '8000', 10),
       vip_threshold: parseInt(document.getElementById('cfgVipThreshold').value || '100000', 10),
+      max_accounts_per_ip: parseInt(document.getElementById('cfgMaxAccIp').value || '3', 10),
       auto_threads: document.getElementById('cfgAutoThreads').checked,
       server_max_threads: parseInt(document.getElementById('cfgServerThreads').value || '40', 10),
       per_user_max_threads: parseInt(document.getElementById('cfgUserThreads').value || '12', 10),
