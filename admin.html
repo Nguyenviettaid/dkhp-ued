@@ -186,20 +186,6 @@
     </div>
 
     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
-        <h3 style="margin:0">💾 Quản lý Backup CSDL (<code>backups/</code>)</h3>
-        <button class="btn btn-green" onclick="createBackupNow()">+ Tạo bản sao lưu ngay</button>
-      </div>
-      <div id="bkMsg" class="msg"></div>
-      <div class="scroll">
-        <table>
-          <thead><tr><th>Tên file sao lưu</th><th>Dung lượng</th><th>Thời gian tạo</th><th>Tải về</th></tr></thead>
-          <tbody id="backupsBody"><tr><td colspan="4" style="color:#64748b;">Chưa có bản sao lưu nào.</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="card">
       <h3 style="margin-top:0">⚙️ Cấu hình Ngân hàng VietQR (Chính & Phụ) & Giá dịch vụ</h3>
       <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:10px 12px;margin-bottom:14px;">
         <label style="margin-top:0;color:#1e40af;">📣 Thanh thông báo nóng hiển thị trên đầu trang khách (để trống nếu ẩn)</label>
@@ -280,12 +266,12 @@
       </label>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
         <div>
-          <label style="margin-top:0">Trần tổng luồng toàn máy chủ (khuyên 80 với Playwright)</label>
-          <input id="cfgServerThreads" type="number" min="4" max="100" value="80" />
+          <label style="margin-top:0">Trần tổng luồng toàn máy chủ (tối đa 150 luồng = 300 tab)</label>
+          <input id="cfgServerThreads" type="number" min="4" max="150" value="100" />
         </div>
         <div>
-          <label style="margin-top:0">Số luồng tối đa mặc định / 1 máy khách</label>
-          <input id="cfgUserThreads" type="number" min="1" max="100" value="10" />
+          <label style="margin-top:0">Số luồng tối đa mặc định / 1 khách (mỗi luồng chạy 2 tab)</label>
+          <input id="cfgUserThreads" type="number" min="1" max="150" value="12" />
         </div>
         <div>
           <label style="margin-top:0">Số luồng tối đa / 1 Mã học phần (của khách)</label>
@@ -504,7 +490,6 @@
     window._TOPUPS = r.data.topups || [];
     renderRevChart(r.data.revenue_7d || []);
     renderTopSpenders(r.data.top_spenders || []);
-    renderBackups(r.data.backups || []);
     render();
     renderTopups();
   }
@@ -674,12 +659,12 @@
 
   async function setUserThreads(id, username, curVal) {
     const v = prompt(
-      `Nhập số luồng Chrome tối đa cấp RIÊNG cho "${username}" (1 - 100).\nNhập 0 để dùng mức mặc định chung (${window._defaultUserThreads || 10} luồng):`,
-      String(curVal || window._defaultUserThreads || 10)
+      `Nhập số luồng Chrome tối đa cấp RIÊNG cho "${username}" (1 - 150, mỗi luồng chạy 2 tab).\nNhập 0 để dùng mức mặc định chung (${window._defaultUserThreads || 12} luồng):`,
+      String(curVal || window._defaultUserThreads || 12)
     );
     if (v === null) return;
     const n = parseInt(v, 10);
-    if (isNaN(n) || n < 0 || n > 100) return flash('Số luồng phải từ 0 đến 100', false);
+    if (isNaN(n) || n < 0 || n > 150) return flash('Số luồng phải từ 0 đến 150', false);
     const r = await api(`/api/admin/users/${id}/threads`, 'POST', {max_threads: n});
     flash(r.ok ? (n > 0 ? `✅ Đã đặt tối đa ${n} luồng riêng cho ${username}` : `✅ Đã đưa ${username} về mức luồng mặc định chung`) : (r.data.detail || 'Lỗi'), r.ok);
     load();
