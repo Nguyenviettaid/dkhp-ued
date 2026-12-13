@@ -359,6 +359,7 @@
     <label>Nhập lại mật khẩu mới</label>
     <input id="cpConfirmPw" type="password" placeholder="Nhập lại mật khẩu mới" onkeydown="if(event.key==='Enter')submitChangePw()" />
     <button type="button" class="btn btn-primary btn-full" onclick="submitChangePw()">💾 Lưu mật khẩu mới</button>
+    <button type="button" class="btn btn-danger btn-full" style="margin-top:8px;" onclick="logoutAllDevices()">🚪 Đăng xuất tất cả thiết bị khác</button>
     <div id="cpMsg" class="msg"></div>
   </div>
 </div>
@@ -396,6 +397,10 @@
       <input id="authUser" type="text" placeholder="Ví dụ: baolinh123" />
       <label>Mật khẩu</label>
       <input id="authPass" type="password" placeholder="Tối thiểu 4 ký tự" onkeydown="if(event.key==='Enter')submitAuth()" />
+      <div id="loginTotpWrap" class="hidden">
+        <label style="color:#1d4ed8;">🔐 Mã 2FA Google Authenticator (6 số)</label>
+        <input id="authTotp" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập 6 số trên app Authenticator" onkeydown="if(event.key==='Enter')submitAuth()" />
+      </div>
       <div id="regConfirmWrap" class="hidden">
         <label>Nhập lại mật khẩu</label>
         <input id="authPassConfirm" type="password" placeholder="Nhập lại đúng mật khẩu ở trên" />
@@ -932,7 +937,7 @@
     const password = document.getElementById('authPass').value;
     const msgEl = document.getElementById('authMsg');
     msgEl.textContent = '';
-    let payload = {username, password};
+    let payload = {username, password, totp_code: (document.getElementById('authTotp')?.value || '').trim()};
     if (authMode === 'register') {
       const confirm_password = document.getElementById('authPassConfirm').value;
       const not_robot = document.getElementById('chkNotRobot').checked;
@@ -955,11 +960,21 @@
     });
     const data = await res.json();
     if (!res.ok) {
+      if (data.detail === 'NEED_2FA') {
+        document.getElementById('loginTotpWrap').classList.remove('hidden');
+        document.getElementById('authTotp').focus();
+        msgEl.className = 'msg';
+        msgEl.style.color = '#1d4ed8';
+        msgEl.textContent = '🔐 Tài khoản đã bật 2FA — Vui lòng nhập mã 6 số Google Authenticator!';
+        return;
+      }
       msgEl.className = 'msg err';
       msgEl.textContent = data.detail || 'Lỗi đăng nhập';
       if (authMode === 'register') resetCaptchaBox();
       return;
     }
+    document.getElementById('loginTotpWrap').classList.add('hidden');
+    if (document.getElementById('authTotp')) document.getElementById('authTotp').value = '';
     await loadMe();
   }
 
@@ -1170,6 +1185,7 @@
     });
     const d = await res.json();
     if (res.ok) {
+      if (d.token) { try { localStorage.setItem('dkhp_token', d.token); } catch (e) {} }
       msgEl.className = 'msg ok';
       msgEl.textContent = d.message || '✅ Đổi mật khẩu thành công!';
       setTimeout(closeChangePwModal, 1200);
@@ -1177,6 +1193,14 @@
       msgEl.className = 'msg err';
       msgEl.textContent = '❌ ' + (d.detail || 'Đổi mật khẩu thất bại');
     }
+  }
+
+  async function logoutAllDevices() {
+    if (!confirm('Đăng xuất tài khoản này khỏi TẤT CẢ các thiết bị đang đăng nhập?')) return;
+    await fetch('/api/logout-all', {method: 'POST'});
+    try { localStorage.removeItem('dkhp_token'); } catch (e) {}
+    closeChangePwModal();
+    location.reload();
   }
 
   function notifyCoursePassed(maList) {

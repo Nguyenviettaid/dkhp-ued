@@ -41,6 +41,10 @@
     <h3 style="margin-top:0">Đăng nhập Admin</h3>
     <label>Tài khoản admin</label><input id="u" type="text" autocomplete="username" />
     <label>Mật khẩu</label><input id="p" type="password" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()" />
+    <div id="totpWrap" class="hidden">
+      <label style="color:#1d4ed8;">🔐 Mã 2FA Google Authenticator (6 chữ số)</label>
+      <input id="totpCode" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập 6 số trên app Authenticator" onkeydown="if(event.key==='Enter')login()" />
+    </div>
     <button class="btn btn-full" onclick="login()">Đăng nhập</button>
     <div id="loginMsg" class="msg" style="color:#dc2626"></div>
     <p style="font-size:12px;color:#64748b">Tạo admin trên máy chủ bằng: <code>python tao_admin.py</code></p>
@@ -320,6 +324,67 @@
       </div>
       <div id="cfgMsg" class="msg"></div>
     </div>
+
+    <div class="card" style="border:1.5px solid #cbd5e1;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <h3 style="margin:0;color:#0f172a;">🛡️ Trung tâm Bảo mật Nâng cao (2FA • Tường lửa IP • Nhật ký An ninh)</h3>
+        <button class="btn btn-orange" onclick="logoutAllAdmin()">🚪 Đăng xuất tất cả thiết bị</button>
+      </div>
+
+      <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:12px 14px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <b>🔐 Bảo mật 2 lớp (Google Authenticator / TOTP):</b>
+            <span id="twoFaStatusPill" class="pill wait" style="margin-left:6px;">CHƯA BẬT</span>
+            <div style="font-size:12px;color:#64748b;margin-top:3px;">Bảo vệ tuyệt đối tài khoản Admin — kể cả lộ mật khẩu vẫn cần mã 6 số trên điện thoại bạn.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btn2faSetup" class="btn btn-green" onclick="start2faSetup()">+ Thiết lập & Bật 2FA</button>
+            <button id="btn2faDisable" class="btn btn-red hidden" onclick="disable2fa()">Tắt 2FA</button>
+          </div>
+        </div>
+        <div id="twoFaSetupBox" class="hidden" style="margin-top:12px;padding-top:12px;border-top:1px dashed #cbd5e1;display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+          <img id="twoFaQrImg" src="" alt="QR 2FA" style="width:170px;height:170px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;" />
+          <div style="flex:1;min-width:220px;">
+            <div style="font-size:13px;line-height:1.55;">
+              1. Mở app <b>Google Authenticator</b> (hoặc Authy) → Quét mã QR bên trái.<br/>
+              2. Hoặc nhập khóa thủ công: <code id="twoFaSecretTxt" style="font-size:13px;font-weight:700;color:#1d4ed8;"></code><br/>
+              3. Nhập mã 6 số hiện trên app để xác nhận kích hoạt:
+            </div>
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
+              <input id="twoFaVerifyCode" type="text" inputmode="numeric" maxlength="6" placeholder="Nhập 6 số..." style="max-width:160px;" />
+              <button class="btn btn-green" onclick="confirmEnable2fa()">✅ Xác nhận Bật 2FA</button>
+            </div>
+          </div>
+        </div>
+        <div id="twoFaMsg" class="msg"></div>
+      </div>
+
+      <div style="margin-bottom:16px;">
+        <h4 style="margin:0 0 8px;">🚫 Tường lửa Chặn IP (IP Blacklist — Tự chặn khi dò Giftcode / Spam)</h4>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <input id="blkIpInput" type="text" placeholder="Nhập IP cần chặn (VD: 113.160.x.x)" style="max-width:220px;" />
+          <input id="blkReasonInput" type="text" placeholder="Lý do chặn (VD: Spam tài khoản)" style="flex:1;min-width:180px;" />
+          <button class="btn btn-red" onclick="blockIpNow()">🚫 Chặn IP này</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Địa chỉ IP bị chặn</th><th>Lý do</th><th>Thời gian chặn</th><th></th></tr></thead>
+            <tbody id="blockedIpsBody"><tr><td colspan="4" style="color:#64748b;">Chưa có IP nào bị chặn.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h4 style="margin:0 0 8px;">🕵️ Nhật ký An ninh gần đây (60 sự kiện mới nhất)</h4>
+        <div class="scroll" style="max-height:280px;overflow-y:auto;">
+          <table>
+            <thead><tr><th>Sự kiện</th><th>Tài khoản</th><th>IP</th><th>Chi tiết</th><th>Thời gian</th></tr></thead>
+            <tbody id="secLogsBody"><tr><td colspan="5" style="color:#64748b;">Chưa có sự kiện bảo mật nào.</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -378,12 +443,31 @@
   }
 
   async function login() {
-    const r = await api('/api/login', 'POST', {username: document.getElementById('u').value.trim(), password: document.getElementById('p').value});
+    const payload = {
+      username: document.getElementById('u').value.trim(),
+      password: document.getElementById('p').value,
+      totp_code: (document.getElementById('totpCode')?.value || '').trim()
+    };
+    const r = await api('/api/login', 'POST', payload);
     const m = document.getElementById('loginMsg');
-    if (!r.ok) { m.textContent = r.data.detail || 'Lỗi đăng nhập'; return; }
-    if (!r.data.is_admin) { m.textContent = 'Tài khoản này không phải Admin.'; return; }
+    if (!r.ok) {
+      if (r.data && r.data.detail === 'NEED_2FA') {
+        document.getElementById('totpWrap').classList.remove('hidden');
+        document.getElementById('totpCode').focus();
+        m.style.color = '#1d4ed8';
+        m.textContent = '🔐 Tài khoản đã bật 2FA — Vui lòng nhập mã 6 số Google Authenticator!';
+        return;
+      }
+      m.style.color = '#dc2626';
+      m.textContent = r.data.detail || 'Lỗi đăng nhập';
+      return;
+    }
+    if (!r.data.is_admin) { m.style.color = '#dc2626'; m.textContent = 'Tài khoản này không phải Admin.'; return; }
     localStorage.setItem('dkhp_admin_token', r.data.token);
     m.textContent = '';
+    document.getElementById('totpWrap').classList.add('hidden');
+    if (document.getElementById('totpCode')) document.getElementById('totpCode').value = '';
+    resetAdminIdleTimer();
     load();
   }
 
@@ -490,6 +574,7 @@
     window._TOPUPS = r.data.topups || [];
     renderRevChart(r.data.revenue_7d || []);
     renderTopSpenders(r.data.top_spenders || []);
+    renderSecurityCenter(!!r.data.admin_2fa_enabled, r.data.blocked_ips || [], r.data.security_logs || []);
     render();
     renderTopups();
   }
@@ -827,7 +912,120 @@
     setTimeout(() => btn.textContent = old, 1500);
   }
 
-  if (localStorage.getItem('dkhp_admin_token')) load();
+  let _pending2faSecret = '';
+
+  function renderSecurityCenter(is2faOn, blockedIps, secLogs) {
+    const pill = document.getElementById('twoFaStatusPill');
+    const bSetup = document.getElementById('btn2faSetup');
+    const bDis = document.getElementById('btn2faDisable');
+    if (pill) {
+      pill.className = 'pill ' + (is2faOn ? 'ok' : 'wait');
+      pill.textContent = is2faOn ? 'ĐANG BẬT ✅' : 'CHƯA BẬT';
+    }
+    if (bSetup) bSetup.classList.toggle('hidden', is2faOn);
+    if (bDis) bDis.classList.toggle('hidden', !is2faOn);
+    if (is2faOn) document.getElementById('twoFaSetupBox')?.classList.add('hidden');
+
+    const bBody = document.getElementById('blockedIpsBody');
+    if (bBody) {
+      bBody.innerHTML = blockedIps.length ? blockedIps.map(b => `
+        <tr>
+          <td><code><b>${esc(b.ip)}</b></code></td>
+          <td>${esc(b.reason)}</td>
+          <td>${esc(b.created_at)}</td>
+          <td><button class="btn btn-green" onclick="unblockIp('${esc(b.ip)}')">Mở chặn</button></td>
+        </tr>`).join('') : '<tr><td colspan="4" style="color:#64748b;">Chưa có IP nào bị chặn.</td></tr>';
+    }
+    const sBody = document.getElementById('secLogsBody');
+    if (sBody) {
+      sBody.innerHTML = secLogs.length ? secLogs.map(s => {
+        const bad = /FAIL|BLOCK|BRUTE/i.test(s.event_type || '');
+        return `
+        <tr>
+          <td><span class="pill ${bad ? 'bad' : 'ok'}">${esc(s.event_type)}</span></td>
+          <td><b>${esc(s.username || '-')}</b></td>
+          <td><code>${esc(s.ip || '-')}</code></td>
+          <td>${esc(s.detail || '')}</td>
+          <td>${esc(s.created_at)}</td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="5" style="color:#64748b;">Chưa có sự kiện bảo mật nào.</td></tr>';
+    }
+  }
+
+  async function start2faSetup() {
+    const msg = document.getElementById('twoFaMsg');
+    const r = await api('/api/admin/2fa/setup', 'POST');
+    if (!r.ok) { msg.style.color = '#dc2626'; msg.textContent = r.data.detail || 'Lỗi tạo mã 2FA'; return; }
+    _pending2faSecret = r.data.secret;
+    document.getElementById('twoFaQrImg').src = r.data.qr_url;
+    document.getElementById('twoFaSecretTxt').textContent = r.data.secret;
+    document.getElementById('twoFaVerifyCode').value = '';
+    document.getElementById('twoFaSetupBox').classList.remove('hidden');
+    msg.style.color = '#1d4ed8';
+    msg.textContent = 'Quét mã QR bằng Google Authenticator rồi nhập 6 số để hoàn tất!';
+  }
+
+  async function confirmEnable2fa() {
+    const code = (document.getElementById('twoFaVerifyCode').value || '').trim();
+    const msg = document.getElementById('twoFaMsg');
+    const r = await api('/api/admin/2fa/enable', 'POST', {secret: _pending2faSecret, code});
+    msg.style.color = r.ok ? '#16a34a' : '#dc2626';
+    msg.textContent = r.ok ? (r.data.message || '✅ Đã bật 2FA!') : (r.data.detail || '❌ Sai mã 6 số');
+    if (r.ok) load();
+  }
+
+  async function disable2fa() {
+    const pw = prompt('Nhập mật khẩu Admin để xác nhận TẮT bảo mật 2 lớp (2FA):');
+    if (!pw) return;
+    const msg = document.getElementById('twoFaMsg');
+    const r = await api('/api/admin/2fa/disable', 'POST', {password: pw, code: ''});
+    msg.style.color = r.ok ? '#16a34a' : '#dc2626';
+    msg.textContent = r.ok ? (r.data.message || 'Đã tắt 2FA.') : (r.data.detail || '❌ Sai mật khẩu');
+    if (r.ok) load();
+  }
+
+  async function blockIpNow() {
+    const ip = (document.getElementById('blkIpInput').value || '').trim();
+    const reason = (document.getElementById('blkReasonInput').value || '').trim() || 'Bị quản trị viên chặn';
+    if (!ip) return flash('Vui lòng nhập địa chỉ IP cần chặn!', false);
+    const r = await api('/api/admin/blocked-ips', 'POST', {ip, reason});
+    flash(r.ok ? `🚫 Đã chặn IP ${ip}!` : (r.data.detail || 'Lỗi chặn IP'), r.ok);
+    if (r.ok) { document.getElementById('blkIpInput').value = ''; load(); }
+  }
+
+  async function unblockIp(ip) {
+    if (!confirm(`Gỡ chặn IP ${ip}?`)) return;
+    const r = await api('/api/admin/blocked-ips/' + encodeURIComponent(ip), 'DELETE');
+    flash(r.ok ? `✅ Đã gỡ chặn IP ${ip}` : (r.data.detail || 'Lỗi'), r.ok);
+    if (r.ok) load();
+  }
+
+  async function logoutAllAdmin() {
+    if (!confirm('Đăng xuất tài khoản Admin khỏi TẤT CẢ các thiết bị & trình duyệt đang đăng nhập?')) return;
+    await api('/api/logout-all', 'POST');
+    localStorage.removeItem('dkhp_admin_token');
+    location.reload();
+  }
+
+  // Tự động khóa phiên Admin sau 30 phút không thao tác (Idle Auto-Lock)
+  let _adminIdleTimer = null;
+  function resetAdminIdleTimer() {
+    if (_adminIdleTimer) clearTimeout(_adminIdleTimer);
+    if (!localStorage.getItem('dkhp_admin_token')) return;
+    _adminIdleTimer = setTimeout(() => {
+      if (!localStorage.getItem('dkhp_admin_token')) return;
+      localStorage.removeItem('dkhp_admin_token');
+      document.getElementById('main').classList.add('hidden');
+      document.getElementById('btnOut').classList.add('hidden');
+      document.getElementById('loginBox').classList.remove('hidden');
+      const m = document.getElementById('loginMsg');
+      m.style.color = '#d97706';
+      m.textContent = '🔒 Phiên Admin đã tự động khóa sau 30 phút không thao tác. Vui lòng đăng nhập lại!';
+    }, 30 * 60 * 1000);
+  }
+  ['mousemove', 'keydown', 'click', 'touchstart'].forEach(ev => window.addEventListener(ev, resetAdminIdleTimer, {passive: true}));
+
+  if (localStorage.getItem('dkhp_admin_token')) { resetAdminIdleTimer(); load(); }
 </script>
 </body>
 </html>
