@@ -1,2 +1,2 @@
 // Tự động cập nhật 24/24
-window.DKHP_API_BASE = "https://crop-latino-note-johnston.trycloudflare.com";
+window.DKHP_API_BASE = "https://distant-courtesy-patent-contractor.trycloudflare.com";
