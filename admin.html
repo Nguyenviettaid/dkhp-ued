@@ -84,6 +84,30 @@
       <button class="btn" style="background:rgba(255,255,255,0.18);" onclick="load()">🔄 Làm mới</button>
     </div>
 
+    <div class="card" style="border:1.5px solid #93c5fd;background:#f8fafc;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+        <div>
+          <h3 style="margin:0;color:#1e40af;">🖥️ Cụm Máy Chủ Đa Máy (Gộp luồng 2+ máy ở nhiều nơi khác nhau)</h3>
+          <div style="font-size:12.5px;color:#475569;margin-top:3px;">
+            Tổng sức mạnh cụm: <b id="clusterTotalThreads" style="color:#15803d;">0 luồng (0 Tab)</b>
+            &nbsp;•&nbsp; Máy phụ đang Online: <b id="clusterOnlineCnt" style="color:#1d4ed8;">0</b>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <span style="font-size:12px;font-weight:700;color:#334155;">🔑 Worker Key:</span>
+          <code id="workerKeyTxt" style="background:#e0e7ff;color:#1e3a8a;padding:4px 8px;border-radius:6px;font-weight:700;font-size:12px;">-</code>
+          <button class="btn btn-green" onclick="copyWorkerKey(this)">📋 Sao chép</button>
+          <button class="btn btn-orange" onclick="rotateWorkerKey()">🔄 Đổi mã</button>
+        </div>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Tên máy phụ</th><th>Trạng thái</th><th>IP</th><th>CPU</th><th>RAM trống</th><th>Luồng đang chạy</th><th>Phiên đang chạy</th></tr></thead>
+          <tbody id="workersBody"><tr><td colspan="7" style="color:#64748b;">Chưa có Máy Phụ nào kết nối. Copy 4 file (worker_node.py, dkhp_playwright.py, dkhp_core.py, CHAY_MAY_PHU.bat) sang Máy 2 và dán Worker Key để nhân đôi luồng!</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px;">
       <div class="card" style="margin:0;border-left:4px solid #16a34a;">
         <div style="font-size:12px;color:#64748b;font-weight:600;">💰 DOANH THU HÔM NAY</div>
@@ -575,6 +599,7 @@
     renderRevChart(r.data.revenue_7d || []);
     renderTopSpenders(r.data.top_spenders || []);
     renderSecurityCenter(!!r.data.admin_2fa_enabled, r.data.blocked_ips || [], r.data.security_logs || []);
+    renderWorkers(r.data.workers || [], r.data.worker_secret || '', pool.limit || 40);
     render();
     renderTopups();
   }
@@ -910,6 +935,44 @@
     const old = btn.textContent;
     btn.textContent = '✔ Đã sao chép link khách!';
     setTimeout(() => btn.textContent = old, 1500);
+  }
+
+  function renderWorkers(workers, secret, localLimit) {
+    window._workerSecret = secret || '';
+    const kEl = document.getElementById('workerKeyTxt');
+    if (kEl) kEl.textContent = secret ? (secret.slice(0, 10) + '••••••') : '-';
+    const wSum = workers.reduce((s, w) => s + Number(w.max_threads || 0), 0);
+    const totalTh = Number(localLimit || 0) + wSum;
+    const tEl = document.getElementById('clusterTotalThreads');
+    if (tEl) tEl.textContent = `${totalTh} luồng (${totalTh * 2} Tab song song)`;
+    const cEl = document.getElementById('clusterOnlineCnt');
+    if (cEl) cEl.textContent = workers.length;
+    const body = document.getElementById('workersBody');
+    if (!body) return;
+    body.innerHTML = workers.length ? workers.map(w => `
+      <tr>
+        <td><b>💻 ${esc(w.name)}</b></td>
+        <td><span class="pill ok">🟢 ONLINE</span></td>
+        <td><code>${esc(w.ip || '-')}</code></td>
+        <td><b>${w.cpu_percent}%</b></td>
+        <td>${(Number(w.free_ram_mb || 0) / 1024).toFixed(1)} GB</td>
+        <td><b>${w.active_threads} / ${w.max_threads}</b> luồng</td>
+        <td>${w.active_jobs} phiên</td>
+      </tr>`).join('') : '<tr><td colspan="7" style="color:#64748b;">Chưa có Máy Phụ nào kết nối. Copy 4 file (worker_node.py, dkhp_playwright.py, dkhp_core.py, CHAY_MAY_PHU.bat) sang Máy 2 và dán Worker Key để nhân đôi luồng!</td></tr>';
+  }
+
+  function copyWorkerKey(btn) {
+    if (!window._workerSecret) return;
+    if (navigator.clipboard) navigator.clipboard.writeText(window._workerSecret);
+    const old = btn.textContent;
+    btn.textContent = '✔ Đã chép Key!';
+    setTimeout(() => btn.textContent = old, 1500);
+  }
+
+  async function rotateWorkerKey() {
+    if (!confirm('Tạo mã Worker Key mới? Các Máy Phụ cũ sẽ cần nhập lại mã mới.')) return;
+    const r = await api('/api/admin/worker-secret/rotate', 'POST');
+    if (r.ok) { flash('✅ Đã đổi Worker Key mới!', true); load(); }
   }
 
   let _pending2faSecret = '';
