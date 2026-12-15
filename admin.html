@@ -75,9 +75,9 @@
       <div>
         <div style="font-size:12.5px;color:#93c5fd;font-weight:600;">🤖 TỰ ĐỘNG ĐIỀU KHIỂN LUỒNG CHỐNG LAG THỜI GIAN THỰC (<span id="poolAutoTag">ĐANG BẬT</span>)</div>
         <div style="font-size:15.5px;font-weight:700;margin-top:4px;">
-          Đang chạy: <span id="poolActive" style="color:#4ade80;">0</span> / <span id="poolLimit">38</span> luồng Chrome
+          Đang chạy: <span id="poolActive" style="color:#4ade80;">0</span> / <span id="poolLimit">150</span> luồng cụm (<span id="poolTabs" style="color:#fde047;">300</span> Tab)
           &nbsp;•&nbsp; Hàng đợi: <span id="poolWaiting" style="color:#facc15;">0</span>
-          &nbsp;•&nbsp; CPU: <span id="poolCpu" style="color:#38bdf8;">-</span>%
+          &nbsp;•&nbsp; CPU Máy 1: <span id="poolCpu" style="color:#38bdf8;">-</span>%
           &nbsp;•&nbsp; RAM trống: <span id="poolRam" style="color:#a7f3d0;">-</span> GB
         </div>
       </div>
@@ -287,19 +287,19 @@
         </div>
       </div>
 
-      <div style="font-size:13px;font-weight:700;color:#1e40af;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #cbd5e1;">🤖 TỰ ĐỘNG ĐIỀU KHIỂN & CÂN BẰNG LUỒNG CHỐNG LAG MÁY CHỦ</div>
+      <div style="font-size:13px;font-weight:700;color:#1e40af;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #cbd5e1;">🤖 TỰ ĐỘNG ĐIỀU KHIỂN & CÂN BẰNG LUỒNG CHỐNG LAG TOÀN CỤM</div>
       <label style="display:flex;align-items:center;gap:8px;margin:0 0 10px;cursor:pointer;font-size:13.5px;color:#1e3a8a;">
-        <input id="cfgAutoThreads" type="checkbox" checked style="width:18px;height:18px;" />
-        <b>Tự động đo CPU & RAM mỗi giây để tính toán luồng không bao giờ lag máy</b> (tự phanh khi CPU &gt; 78% hoặc RAM trống &lt; 4GB)
+        <input id="cfgAutoThreads" type="checkbox" checked style="width:18px;height:18px;" onchange="syncAutoThreadInputState()" />
+        <b>Tự động đo CPU & RAM mỗi giây + tự nhảy luồng MAX khi có thêm máy phụ</b> (tự phanh khi CPU &gt; 80% hoặc RAM trống &lt; 3GB)
       </label>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
         <div>
-          <label style="margin-top:0">Trần tổng luồng toàn máy chủ (tối đa 150 luồng = 300 tab)</label>
-          <input id="cfgServerThreads" type="number" min="4" max="150" value="100" />
+          <label style="margin-top:0">Trần tổng luồng toàn cụm (<span id="cfgClusterHint" style="color:#15803d;">tự nhảy MAX theo số máy</span>)</label>
+          <input id="cfgServerThreads" type="number" min="4" max="1000" value="150" />
         </div>
         <div>
           <label style="margin-top:0">Số luồng tối đa mặc định / 1 khách (mỗi luồng chạy 2 tab)</label>
-          <input id="cfgUserThreads" type="number" min="1" max="150" value="12" />
+          <input id="cfgUserThreads" type="number" min="1" max="500" value="20" />
         </div>
         <div>
           <label style="margin-top:0">Số luồng tối đa / 1 Mã học phần (của khách)</label>
@@ -530,13 +530,18 @@
     }
     window._currentCustLink = tun.customer_url || 'https://nguyenviettaid.github.io/dkhp-ued/';
 
-    const pool = r.data.pool || {active: 0, waiting: 0, limit: 38};
-    document.getElementById('poolActive').textContent = pool.active || 0;
+    const pool = r.data.pool || {active: 0, waiting: 0, limit: 150, cluster_limit: 150, cluster_active: 0};
+    const cLimit = Number(pool.cluster_limit || pool.limit || 150);
+    const cActive = Number(pool.cluster_active != null ? pool.cluster_active : (pool.active || 0));
+    window._lastPoolInfo = pool;
+    document.getElementById('poolActive').textContent = cActive;
     document.getElementById('poolWaiting').textContent = pool.waiting || 0;
-    document.getElementById('poolLimit').textContent = pool.limit || 38;
+    document.getElementById('poolLimit').textContent = cLimit;
+    const tEl = document.getElementById('poolTabs');
+    if (tEl) tEl.textContent = cLimit * 2;
     document.getElementById('poolCpu').textContent = pool.cpu_percent != null ? pool.cpu_percent : '-';
     document.getElementById('poolRam').textContent = pool.free_ram_mb != null ? (pool.free_ram_mb / 1024).toFixed(1) : '-';
-    document.getElementById('poolAutoTag').textContent = pool.cpu_paused ? 'ĐANG PHANH HẠ NHIỆT CPU' : (pool.auto_mode === false ? 'THỦ CÔNG' : 'TỰ ĐỘNG 0% LAG');
+    document.getElementById('poolAutoTag').textContent = pool.cpu_paused ? 'ĐANG PHANH HẠ NHIỆT (CPU>80% / RAM<3GB)' : (pool.auto_mode === false ? 'THỦ CÔNG' : `TỰ ĐỘNG MAX (${1 + Number(pool.online_workers_count || 0)} MÁY)`);
     const st = r.data.stats || {};
     document.getElementById('stTodayRev').textContent = fmt(st.today_revenue || 0);
     document.getElementById('stTotalRev').textContent = fmt(st.total_revenue || 0);
@@ -578,7 +583,8 @@
     document.getElementById('cfgAcc2').value = cfg.account_no_2 || '';
     document.getElementById('cfgName2').value = cfg.account_name_2 || '';
     document.getElementById('cfgAutoThreads').checked = cfg.auto_threads !== false;
-    document.getElementById('cfgServerThreads').value = cfg.server_max_threads || 40;
+    document.getElementById('cfgServerThreads').value = (cfg.auto_threads !== false) ? cLimit : (cfg.server_max_threads || cLimit);
+    syncAutoThreadInputState();
     document.getElementById('cfgUserThreads').value = cfg.per_user_max_threads || 12;
     document.getElementById('cfgMaxTpc').value = String(cfg.max_threads_per_course || 2);
     document.getElementById('cfgPrice').value = cfg.price_per_course || 10000;
@@ -599,7 +605,7 @@
     renderRevChart(r.data.revenue_7d || []);
     renderTopSpenders(r.data.top_spenders || []);
     renderSecurityCenter(!!r.data.admin_2fa_enabled, r.data.blocked_ips || [], r.data.security_logs || []);
-    renderWorkers(r.data.workers || [], r.data.worker_secret || '', pool.limit || 40);
+    renderWorkers(r.data.workers || [], r.data.worker_secret || '', pool.local_limit || pool.limit || 150);
     render();
     renderTopups();
   }
@@ -937,6 +943,34 @@
     setTimeout(() => btn.textContent = old, 1500);
   }
 
+  function syncAutoThreadInputState() {
+    const chk = document.getElementById('cfgAutoThreads');
+    const inp = document.getElementById('cfgServerThreads');
+    const hint = document.getElementById('cfgClusterHint');
+    if (!chk || !inp) return;
+    const p = window._lastPoolInfo || {};
+    const cLim = Number(p.cluster_limit || p.limit || 150);
+    const lLim = Number(p.local_limit || p.limit || 150);
+    const wLim = Number(p.workers_limit || 0);
+    const wCnt = Number(p.online_workers_count || 0);
+    if (chk.checked) {
+      inp.value = cLim;
+      inp.readOnly = true;
+      inp.style.background = '#f0fdf4';
+      inp.style.fontWeight = '700';
+      inp.style.color = '#15803d';
+      if (hint) hint.textContent = wCnt > 0
+        ? `Tự nhảy MAX: Máy 1 (${lLim}) + ${wCnt} máy phụ (${wLim}) = ${cLim} luồng / ${cLim * 2} Tab`
+        : `Tự nhảy MAX theo CPU/RAM: ${cLim} luồng / ${cLim * 2} Tab`;
+    } else {
+      inp.readOnly = false;
+      inp.style.background = '#fff';
+      inp.style.fontWeight = '400';
+      inp.style.color = '#0f172a';
+      if (hint) hint.textContent = 'đang chỉnh thủ công tối đa 1000 luồng';
+    }
+  }
+
   function renderWorkers(workers, secret, localLimit) {
     window._workerSecret = secret || '';
     const kEl = document.getElementById('workerKeyTxt');
@@ -1087,6 +1121,28 @@
     }, 30 * 60 * 1000);
   }
   ['mousemove', 'keydown', 'click', 'touchstart'].forEach(ev => window.addEventListener(ev, resetAdminIdleTimer, {passive: true}));
+
+  // Tự động cập nhật số luồng cụm & máy phụ Online mỗi 6 giây (không ghi đè ô đang gõ)
+  setInterval(async () => {
+    if (!localStorage.getItem('dkhp_admin_token')) return;
+    if (document.getElementById('main').classList.contains('hidden')) return;
+    const r = await api('/api/admin/overview');
+    if (!r.ok) return;
+    const pool = r.data.pool || {};
+    const cLimit = Number(pool.cluster_limit || pool.limit || 150);
+    const cActive = Number(pool.cluster_active != null ? pool.cluster_active : (pool.active || 0));
+    window._lastPoolInfo = pool;
+    document.getElementById('poolActive').textContent = cActive;
+    document.getElementById('poolWaiting').textContent = pool.waiting || 0;
+    document.getElementById('poolLimit').textContent = cLimit;
+    const tEl = document.getElementById('poolTabs');
+    if (tEl) tEl.textContent = cLimit * 2;
+    document.getElementById('poolCpu').textContent = pool.cpu_percent != null ? pool.cpu_percent : '-';
+    document.getElementById('poolRam').textContent = pool.free_ram_mb != null ? (pool.free_ram_mb / 1024).toFixed(1) : '-';
+    document.getElementById('poolAutoTag').textContent = pool.cpu_paused ? 'ĐANG PHANH HẠ NHIỆT (CPU>80% / RAM<3GB)' : (pool.auto_mode === false ? 'THỦ CÔNG' : `TỰ ĐỘNG MAX (${1 + Number(pool.online_workers_count || 0)} MÁY)`);
+    renderWorkers(r.data.workers || [], r.data.worker_secret || '', pool.local_limit || pool.limit || 150);
+    if (document.getElementById('cfgAutoThreads')?.checked) syncAutoThreadInputState();
+  }, 6000);
 
   if (localStorage.getItem('dkhp_admin_token')) { resetAdminIdleTimer(); load(); }
 </script>
