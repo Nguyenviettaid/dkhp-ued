@@ -692,12 +692,20 @@
           <h3 style="margin-top:0">⚙️ Cấu hình VietQR, Giá & Máy chủ</h3>
           <label>📣 Thanh thông báo nóng đầu trang khách (để trống nếu ẩn)</label>
           <input id="admAnnouncement" type="text" placeholder="VD: 🔥 07:00 mở cổng ĐKHP — Nhập mã UED10K nhận 10k!" />
+          <label class="check-label" style="color:#15803d;font-weight:700;margin-top:8px;">
+            <input id="admShowBank1" type="checkbox" checked />
+            🏦 Hiện STK 1 (Chính) trên web khách
+          </label>
           <label>Mã ngân hàng chính (MB, VCB, TCB, ACB, BIDV...)</label>
           <input id="admBankId" type="text" />
           <label>Số tài khoản nhận tiền chính</label>
           <input id="admAccNo" type="text" />
           <label>Tên chủ tài khoản chính (IN HOA KHÔNG DẤU)</label>
           <input id="admAccName" type="text" />
+          <label class="check-label" style="color:#0f766e;font-weight:700;margin-top:8px;">
+            <input id="admShowBank2" type="checkbox" checked />
+            🏦 Hiện STK 2 (Phụ) trên web khách
+          </label>
           <label>Mã ngân hàng PHỤ — QR dự phòng (để trống nếu không dùng)</label>
           <input id="admBankId2" type="text" placeholder="VD: VCB" />
           <label>Số tài khoản PHỤ</label>
@@ -1884,6 +1892,8 @@
     document.getElementById('admBankId2').value = data.config.bank_id_2 || '';
     document.getElementById('admAccNo2').value = data.config.account_no_2 || '';
     document.getElementById('admAccName2').value = data.config.account_name_2 || '';
+    document.getElementById('admShowBank1').checked = data.config.show_bank_1 !== false;
+    document.getElementById('admShowBank2').checked = data.config.show_bank_2 !== false;
     document.getElementById('admPrice').value = data.config.price_per_course;
     document.getElementById('admServerThreads').value = data.config.server_max_threads || 40;
     document.getElementById('admUserThreads').value = data.config.per_user_max_threads || 12;
@@ -1975,6 +1985,8 @@
         bank_id_2: document.getElementById('admBankId2').value,
         account_no_2: document.getElementById('admAccNo2').value,
         account_name_2: document.getElementById('admAccName2').value,
+        show_bank_1: document.getElementById('admShowBank1').checked,
+        show_bank_2: document.getElementById('admShowBank2').checked,
         price_per_course: parseInt(document.getElementById('admPrice').value || '10000', 10),
         server_max_threads: parseInt(document.getElementById('admServerThreads').value || '40', 10),
         per_user_max_threads: parseInt(document.getElementById('admUserThreads').value || '12', 10),
