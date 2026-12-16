@@ -219,7 +219,13 @@
         <label style="margin-top:0;color:#1e40af;">📣 Thanh thông báo nóng hiển thị trên đầu trang khách (để trống nếu ẩn)</label>
         <input id="cfgAnnouncement" type="text" placeholder="VD: 🔥 07:00 sáng mai mở cổng ĐKHP HK2 — Nạp từ 50k được tặng +10%!" />
       </div>
-      <div style="font-size:13px;font-weight:700;color:#1d4ed8;margin-bottom:6px;">🏦 Ngân hàng CHÍNH (QR 1)</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+        <div style="font-size:13px;font-weight:700;color:#1d4ed8;">🏦 Ngân hàng CHÍNH (STK 1 — QR 1)</div>
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:13px;font-weight:700;color:#15803d;">
+          <input id="cfgShowBank1" type="checkbox" checked style="width:17px;height:17px;" />
+          Hiện STK 1 trong web khách
+        </label>
+      </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
         <div>
           <label>Mã ngân hàng (MB, VCB, TCB, ACB, BIDV...)</label>
@@ -235,7 +241,13 @@
         </div>
       </div>
 
-      <div style="font-size:13px;font-weight:700;color:#0f766e;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #cbd5e1;">🏦 Ngân hàng PHỤ — QR dự phòng STK khác (để trống nếu không dùng)</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 6px;padding-top:12px;border-top:1px dashed #cbd5e1;">
+        <div style="font-size:13px;font-weight:700;color:#0f766e;">🏦 Ngân hàng PHỤ (STK 2 — QR dự phòng)</div>
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-size:13px;font-weight:700;color:#0f766e;">
+          <input id="cfgShowBank2" type="checkbox" checked style="width:17px;height:17px;" />
+          Hiện STK 2 trong web khách
+        </label>
+      </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">
         <div>
           <label>Mã ngân hàng phụ (VCB, TCB, BIDV, MOMO...)</label>
@@ -582,6 +594,8 @@
     document.getElementById('cfgBank2').value = cfg.bank_id_2 || '';
     document.getElementById('cfgAcc2').value = cfg.account_no_2 || '';
     document.getElementById('cfgName2').value = cfg.account_name_2 || '';
+    document.getElementById('cfgShowBank1').checked = cfg.show_bank_1 !== false;
+    document.getElementById('cfgShowBank2').checked = cfg.show_bank_2 !== false;
     document.getElementById('cfgAutoThreads').checked = cfg.auto_threads !== false;
     document.getElementById('cfgServerThreads').value = (cfg.auto_threads !== false) ? cLimit : (cfg.server_max_threads || cLimit);
     syncAutoThreadInputState();
@@ -826,6 +840,14 @@
   }
 
   async function saveConfig() {
+    const show1 = document.getElementById('cfgShowBank1').checked;
+    const show2 = document.getElementById('cfgShowBank2').checked;
+    const el = document.getElementById('cfgMsg');
+    if (!show1 && !show2) {
+      el.style.color = '#dc2626';
+      el.textContent = '❌ Bạn phải tích chọn hiển thị ít nhất 1 STK (STK 1 hoặc STK 2)!';
+      return;
+    }
     const m = window._lastMasterCfg || {};
     const r = await api('/api/admin/config', 'POST', {
       bank_id: document.getElementById('cfgBank').value,
@@ -834,6 +856,8 @@
       bank_id_2: document.getElementById('cfgBank2').value,
       account_no_2: document.getElementById('cfgAcc2').value,
       account_name_2: document.getElementById('cfgName2').value,
+      show_bank_1: show1,
+      show_bank_2: show2,
       price_per_course: parseInt(document.getElementById('cfgPrice').value || '10000', 10),
       vip_price_per_course: parseInt(document.getElementById('cfgVipPrice').value || '8000', 10),
       vip_threshold: parseInt(document.getElementById('cfgVipThreshold').value || '100000', 10),
@@ -854,7 +878,6 @@
       master_url: m.master_url || '',
       master_api_key: m.master_api_key || ''
     });
-    const el = document.getElementById('cfgMsg');
     el.style.color = r.ok ? '#16a34a' : '#dc2626';
     el.textContent = r.ok ? '✅ Đã lưu cấu hình Ngân hàng & Tự động nạp!' : (r.data.detail || '❌ Lỗi lưu cấu hình');
   }
