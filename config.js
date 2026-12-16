@@ -1,2 +1,2 @@
 // Tự động cập nhật 24/24
-window.DKHP_API_BASE = "https://feet-bikini-media-drink.trycloudflare.com";
+window.DKHP_API_BASE = "https://pharmacy-harvard-army-stable.trycloudflare.com";
