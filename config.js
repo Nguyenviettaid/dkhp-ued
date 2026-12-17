@@ -1,2 +1,2 @@
 // Tự động cập nhật 24/24
-window.DKHP_API_BASE = "https://enrollment-along-widescreen-bio.trycloudflare.com";
+window.DKHP_API_BASE = "https://conducted-jon-pose-alpine.trycloudflare.com";
