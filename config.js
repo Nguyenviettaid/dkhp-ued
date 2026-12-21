@@ -1,2 +1,2 @@
 // Tự động cập nhật 24/24
-window.DKHP_API_BASE = "https://digest-emerging-sodium-accessibility.trycloudflare.com";
+window.DKHP_API_BASE = "https://cheats-male-qty-phrase.trycloudflare.com";
