@@ -1,2 +1,2 @@
 // Tự động cập nhật 24/24
-window.DKHP_API_BASE = "https://conditions-heated-tourism-periodic.trycloudflare.com";
+window.DKHP_API_BASE = "https://alerts-foundation-airport-racing.trycloudflare.com";
