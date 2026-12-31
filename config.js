@@ -1,2 +1,2 @@
 // Tự động cập nhật 24/24
-window.DKHP_API_BASE = "https://receptors-commitment-lunch-introduce.trycloudflare.com";
+window.DKHP_API_BASE = "https://adequate-aus-hunter-month.trycloudflare.com";
