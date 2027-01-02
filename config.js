@@ -1,2 +1,2 @@
 // Tự động cập nhật 24/24
-window.DKHP_API_BASE = "https://thehun-ridge-scout-storm.trycloudflare.com";
+window.DKHP_API_BASE = "https://possible-southeast-pleased-transcription.trycloudflare.com";
